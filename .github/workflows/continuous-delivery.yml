@@ -7,6 +7,7 @@ on:
       - main
     paths:
       - 'src/**'
+      - 'prisma/**'
       - 'Dockerfile'
       - '.github/workflows/continuous-delivery.yml'
       - 'package.json'
@@ -33,4 +34,17 @@ jobs:
         with:
           push: true
           context: .
+          target: runner
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
           tags: ghcr.io/skyra-project/teryl:latest
+      - name: Build and push Teryl migrate Docker image
+        uses: docker/build-push-action@v6.9.0
+        with:
+          push: true
+          context: .
+          target: migrate
+          cache-from: type=gha
+          tags: |
+            ghcr.io/skyra-project/teryl-migrate:latest
+            ghcr.io/skyra-project/teryl-migrate:${{ github.sha }}

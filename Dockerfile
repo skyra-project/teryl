@@ -38,6 +38,16 @@ RUN yarn install --immutable \
  && yarn run build
 
 # ================ #
+#  Migrate Stage   #
+# ================ #
+
+FROM builder AS migrate
+
+USER node
+
+CMD [ "yarn", "prisma", "migrate", "deploy" ]
+
+# ================ #
 #   Runner Stage   #
 # ================ #
 
