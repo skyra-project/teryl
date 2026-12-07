@@ -2,24 +2,21 @@ import { EmbedBuilder } from '@discordjs/builders';
 import { Collection } from '@discordjs/collection';
 import { envIsDefined, envParseString } from '@skyra/env-utilities';
 import { Command, RegisterCommand, type MakeArguments } from '@skyra/http-framework';
-import { applyLocalizedBuilder, getSupportedLanguageT, resolveUserKey, type TFunction } from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, getSupportedLanguageT, getSupportedUserLanguageT, type LocaleTFunction } from '@skyra/http-framework-i18n';
 import { Json, isAbortError, safeTimedFetch, type FetchError } from '@skyra/safe-fetch';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags, type LocaleString } from 'discord-api-types/v10';
 import { BrandingColors } from '#lib/common/constants';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
-
-const Root = LanguageKeys.Commands.Price;
 
 @RegisterCommand((builder) =>
-	applyLocalizedBuilder(builder, Root.RootName, Root.RootDescription)
+	applyLocalizedBuilder(builder, 'commands/price:name', 'commands/price:description')
 		.setIntegrationTypes(ApplicationIntegrationType.GuildInstall, ApplicationIntegrationType.UserInstall)
 		.setContexts(InteractionContextType.Guild, InteractionContextType.BotDM, InteractionContextType.PrivateChannel)
 		.addStringOption((builder) =>
 			// T - SAFEMOON
-			applyLocalizedBuilder(builder, Root.OptionsFrom).setMinLength(1).setMaxLength(8).setRequired(true)
+			applyLocalizedBuilder(builder, 'commands/price:optionsFrom').setMinLength(1).setMaxLength(8).setRequired(true)
 		)
-		.addStringOption((builder) => applyLocalizedBuilder(builder, Root.OptionsTo).setMinLength(3).setMaxLength(500).setRequired(true))
-		.addNumberOption((builder) => applyLocalizedBuilder(builder, Root.OptionsAmount).setMinValue(0))
+		.addStringOption((builder) => applyLocalizedBuilder(builder, 'commands/price:optionsTo').setMinLength(3).setMaxLength(500).setRequired(true))
+		.addNumberOption((builder) => applyLocalizedBuilder(builder, 'commands/price:optionsAmount').setMinValue(0))
 )
 export class UserCommand extends Command {
 	public constructor(context: Command.LoaderContext) {
@@ -45,13 +42,13 @@ export class UserCommand extends Command {
 	}
 
 	private handleFetchError(interaction: Command.ChatInputInteraction, error: FetchError) {
-		const key = isAbortError(error) ? Root.AbortError : (this.container.logger.error(error), Root.UnknownServerError);
-		return interaction.reply({ content: resolveUserKey(interaction, key), flags: MessageFlags.Ephemeral });
+		const key = isAbortError(error) ? 'commands/price:abortError' : (this.container.logger.error(error), 'commands/price:unknownServerError');
+		return interaction.reply({ content: getSupportedUserLanguageT(interaction)(key), flags: MessageFlags.Ephemeral });
 	}
 
 	private handleFetchOk(interaction: Command.ChatInputInteraction, result: CryptoCompareResult, amount: number, from: string) {
 		if (result.Response === 'Error') {
-			const content = resolveUserKey(interaction, Root.Error);
+			const content = getSupportedUserLanguageT(interaction)('commands/price:error');
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -63,7 +60,7 @@ export class UserCommand extends Command {
 
 		const embed = new EmbedBuilder() //
 			.setColor(BrandingColors.Primary)
-			.setDescription(t(Root.Result, { from: this.format(t, from, amount), amounts }))
+			.setDescription(t('commands/price:result', { from: this.format(t, from, amount), amounts }))
 			.setTimestamp();
 		return interaction.reply({ embeds: [embed.toJSON()] });
 	}
@@ -73,9 +70,9 @@ export class UserCommand extends Command {
 	 * (e.g. "T") or longer (e.g. "SAFEMOON"), we will fallback to the less pretty format of using a very similar
 	 * regular number with the currency concatenated manually depending on where the locale places the currency at.
 	 */
-	private format(t: TFunction, currency: string, value: number) {
+	private format(t: LocaleTFunction, currency: string, value: number) {
 		if (currency.length === 3) {
-			return t(LanguageKeys.Common.Currency, { value, formatParams: { value: { currency } } });
+			return t('common:currency', { value, formatParams: { value: { currency } } });
 		}
 
 		const formatter = UserCommand.CurrencyFallbackNumberFormat.ensure(

@@ -2,37 +2,34 @@ import { ActionRowBuilder, StringSelectMenuBuilder } from '@discordjs/builders';
 import { isNullishOrEmpty } from '@sapphire/utilities';
 import { envParseString } from '@skyra/env-utilities';
 import { Command, RegisterCommand, type MessageResponseOptions } from '@skyra/http-framework';
-import { applyLocalizedBuilder, createSelectMenuChoiceName, resolveUserKey } from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, createSelectMenuChoiceName, getSupportedUserLanguageT } from '@skyra/http-framework-i18n';
 import { Json, isAbortError, safeTimedFetch, type FetchError } from '@skyra/safe-fetch';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags, type APISelectMenuOption } from 'discord-api-types/v10';
 import he from 'he';
 import { cut } from '#lib/common/strings';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
 import type { YouTubeResult, YouTubeResultId, YouTubeResultSnippet } from '#lib/types/youtube';
 import { getLinkFromResultId, getSelectMenuValue } from '#lib/utilities/youtube';
 
-const Root = LanguageKeys.Commands.YouTube;
-
 @RegisterCommand((builder) =>
-	applyLocalizedBuilder(builder, Root.RootName, Root.RootDescription)
+	applyLocalizedBuilder(builder, 'commands/youtube:name', 'commands/youtube:description')
 		.setIntegrationTypes(ApplicationIntegrationType.GuildInstall, ApplicationIntegrationType.UserInstall)
 		.setContexts(InteractionContextType.Guild, InteractionContextType.BotDM, InteractionContextType.PrivateChannel)
-		.addStringOption((builder) => applyLocalizedBuilder(builder, Root.OptionsQuery).setRequired(true))
+		.addStringOption((builder) => applyLocalizedBuilder(builder, 'commands/youtube:optionsQuery').setRequired(true))
 		.addStringOption((builder) =>
-			applyLocalizedBuilder(builder, Root.OptionsOrder).addChoices(
-				createSelectMenuChoiceName(Root.OptionsOrderDate, { value: 'date' }),
-				createSelectMenuChoiceName(Root.OptionsOrderRating, { value: 'rating' }),
-				createSelectMenuChoiceName(Root.OptionsOrderRelevance, { value: 'relevance' }),
-				createSelectMenuChoiceName(Root.OptionsOrderTitle, { value: 'title' }),
-				createSelectMenuChoiceName(Root.OptionsOrderVideoCount, { value: 'videoCount' }),
-				createSelectMenuChoiceName(Root.OptionsOrderViewCount, { value: 'viewCount' })
+			applyLocalizedBuilder(builder, 'commands/youtube:optionsOrder').addChoices(
+				createSelectMenuChoiceName('commands/youtube:optionsOrderDate', { value: 'date' }),
+				createSelectMenuChoiceName('commands/youtube:optionsOrderRating', { value: 'rating' }),
+				createSelectMenuChoiceName('commands/youtube:optionsOrderRelevance', { value: 'relevance' }),
+				createSelectMenuChoiceName('commands/youtube:optionsOrderTitle', { value: 'title' }),
+				createSelectMenuChoiceName('commands/youtube:optionsOrderVideoCount', { value: 'videoCount' }),
+				createSelectMenuChoiceName('commands/youtube:optionsOrderViewCount', { value: 'viewCount' })
 			)
 		)
 		.addStringOption((builder) =>
-			applyLocalizedBuilder(builder, Root.OptionsType).addChoices(
-				createSelectMenuChoiceName(Root.OptionsTypeChannel, { value: 'channel' }),
-				createSelectMenuChoiceName(Root.OptionsTypePlaylist, { value: 'playlist' }),
-				createSelectMenuChoiceName(Root.OptionsTypeVideo, { value: 'video' })
+			applyLocalizedBuilder(builder, 'commands/youtube:optionsType').addChoices(
+				createSelectMenuChoiceName('commands/youtube:optionsTypeChannel', { value: 'channel' }),
+				createSelectMenuChoiceName('commands/youtube:optionsTypePlaylist', { value: 'playlist' }),
+				createSelectMenuChoiceName('commands/youtube:optionsTypeVideo', { value: 'video' })
 			)
 		)
 )
@@ -80,7 +77,7 @@ export class UserCommand extends Command {
 		}
 
 		if (options.length === 0) {
-			const content = resolveUserKey(interaction, Root.NoResults);
+			const content = getSupportedUserLanguageT(interaction)('commands/youtube:noResults');
 			return { content, flags: MessageFlags.Ephemeral };
 		}
 
@@ -99,10 +96,10 @@ export class UserCommand extends Command {
 	}
 
 	private handleErrorGetContent(interaction: Command.ChatInputInteraction, error: FetchError): string {
-		if (isAbortError(error)) return resolveUserKey(interaction, Root.AbortError);
+		if (isAbortError(error)) return getSupportedUserLanguageT(interaction)('commands/youtube:abortError');
 
 		this.container.logger.error('[YouTube] Unknown Error', error);
-		return resolveUserKey(interaction, Root.UnknownError);
+		return getSupportedUserLanguageT(interaction)('commands/youtube:unknownError');
 	}
 }
 

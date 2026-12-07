@@ -4,30 +4,33 @@ import type { RawFile } from '@discordjs/rest';
 import { Time } from '@sapphire/duration';
 import { isNullish, isNullishOrEmpty } from '@sapphire/utilities';
 import { Command, RegisterCommand, RegisterMessageCommand, type TransformedArguments } from '@skyra/http-framework';
-import { applyLocalizedBuilder, applyNameLocalizedBuilder, createSelectMenuChoiceName, resolveKey, resolveUserKey } from '@skyra/http-framework-i18n';
+import {
+	applyLocalizedBuilder,
+	applyNameLocalizedBuilder,
+	createSelectMenuChoiceName,
+	getSupportedLanguageT,
+	getSupportedUserLanguageT
+} from '@skyra/http-framework-i18n';
 import { safeTimedFetch } from '@skyra/safe-fetch';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
 import { cut } from '#lib/common/strings';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
 import { EmojiSource, getDiscordEmojiData, getDiscordEmojiUrl, getEmojiId, getEmojiName, getEmojiUrl, type DiscordEmoji } from '#lib/utilities/emoji';
 
-const Root = LanguageKeys.Commands.Emoji;
-
 @RegisterCommand((builder) =>
-	applyLocalizedBuilder(builder, Root.RootName, Root.RootDescription)
+	applyLocalizedBuilder(builder, 'commands/emoji:name', 'commands/emoji:description')
 		.setIntegrationTypes(ApplicationIntegrationType.GuildInstall, ApplicationIntegrationType.UserInstall)
 		.setContexts(InteractionContextType.Guild, InteractionContextType.BotDM, InteractionContextType.PrivateChannel)
-		.addStringOption((builder) => applyLocalizedBuilder(builder, Root.OptionsEmoji).setRequired(true))
+		.addStringOption((builder) => applyLocalizedBuilder(builder, 'commands/emoji:optionsEmoji').setRequired(true))
 		.addStringOption((builder) =>
-			applyLocalizedBuilder(builder, Root.OptionsVariant).setChoices(
-				createSelectMenuChoiceName(Root.OptionsVariantApple, { value: EmojiSource.Apple }),
-				createSelectMenuChoiceName(Root.OptionsVariantFacebook, { value: EmojiSource.Facebook }),
-				createSelectMenuChoiceName(Root.OptionsVariantGoogle, { value: EmojiSource.Google }),
-				createSelectMenuChoiceName(Root.OptionsVariantMicrosoft, { value: EmojiSource.Microsoft }),
-				createSelectMenuChoiceName(Root.OptionsVariantMicrosoftFluent, { value: EmojiSource.MicrosoftFluent }),
-				createSelectMenuChoiceName(Root.OptionsVariantSamsung, { value: EmojiSource.Samsung }),
-				createSelectMenuChoiceName(Root.OptionsVariantTwitter, { value: EmojiSource.Twitter }),
-				createSelectMenuChoiceName(Root.OptionsVariantWhatsApp, { value: EmojiSource.WhatsApp })
+			applyLocalizedBuilder(builder, 'commands/emoji:optionsVariant').setChoices(
+				createSelectMenuChoiceName('commands/emoji:optionsVariantApple', { value: EmojiSource.Apple }),
+				createSelectMenuChoiceName('commands/emoji:optionsVariantFacebook', { value: EmojiSource.Facebook }),
+				createSelectMenuChoiceName('commands/emoji:optionsVariantGoogle', { value: EmojiSource.Google }),
+				createSelectMenuChoiceName('commands/emoji:optionsVariantMicrosoft', { value: EmojiSource.Microsoft }),
+				createSelectMenuChoiceName('commands/emoji:optionsVariantMicrosoftFluent', { value: EmojiSource.MicrosoftFluent }),
+				createSelectMenuChoiceName('commands/emoji:optionsVariantSamsung', { value: EmojiSource.Samsung }),
+				createSelectMenuChoiceName('commands/emoji:optionsVariantTwitter', { value: EmojiSource.Twitter }),
+				createSelectMenuChoiceName('commands/emoji:optionsVariantWhatsApp', { value: EmojiSource.WhatsApp })
 			)
 		)
 )
@@ -40,13 +43,13 @@ export class UserCommand extends Command {
 	}
 
 	@RegisterMessageCommand((builder) =>
-		applyNameLocalizedBuilder(builder, Root.ExtractEmojisName)
+		applyNameLocalizedBuilder(builder, 'commands/emoji:extractEmojisName')
 			.setIntegrationTypes(ApplicationIntegrationType.GuildInstall, ApplicationIntegrationType.UserInstall)
 			.setContexts(InteractionContextType.Guild, InteractionContextType.BotDM, InteractionContextType.PrivateChannel)
 	)
 	public onMessageContext(interaction: Command.MessageInteraction, options: TransformedArguments.Message) {
 		if (isNullishOrEmpty(options.message.content) && isNullishOrEmpty(options.message.reactions)) {
-			const content = resolveUserKey(interaction, Root.NoContent);
+			const content = getSupportedUserLanguageT(interaction)('commands/emoji:noContent');
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -65,13 +68,13 @@ export class UserCommand extends Command {
 		}
 
 		if (emojis.size === 0) {
-			const content = resolveUserKey(interaction, Root.NoEmojis);
+			const content = getSupportedUserLanguageT(interaction)('commands/emoji:noEmojis');
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
 		const first = emojis.first()!;
 		const embed = new EmbedBuilder()
-			.setDescription(resolveUserKey(interaction, Root.DiscordEmojiContent, { emoji: first }))
+			.setDescription(getSupportedUserLanguageT(interaction)('commands/emoji:discordEmojiContent', { emoji: first }))
 			.setThumbnail(getDiscordEmojiUrl(first))
 			.setTimestamp();
 
@@ -102,27 +105,27 @@ export class UserCommand extends Command {
 		const id = getEmojiId(emoji);
 		const url = getEmojiUrl(id, variant);
 		if (isNullish(url)) {
-			const content = resolveUserKey(interaction, Root.InvalidEmoji);
+			const content = getSupportedUserLanguageT(interaction)('commands/emoji:invalidEmoji');
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
 		const name = getEmojiName(id)!;
-		const deferred = await interaction.defer();
+		const deferred = await interaction.defer().unwrap();
 		const attachment = await this.getAttachment(`${id}.png`, url);
 		const response = attachment.match({
-			ok: (data) => ({ content: resolveKey(interaction, Root.EmojiContent, { id, name, emoji }), files: [data] }),
-			err: () => ({ content: resolveUserKey(interaction, Root.UnsupportedEmoji) })
+			ok: (data) => ({ content: getSupportedLanguageT(interaction)('commands/emoji:emojiContent', { id, name, emoji }), files: [data] }),
+			err: () => ({ content: getSupportedUserLanguageT(interaction)('commands/emoji:unsupportedEmoji') })
 		});
 		return deferred.update(response);
 	}
 
 	private async getDiscordResponse(interaction: Command.ChatInputInteraction, emoji: DiscordEmoji) {
-		const deferred = await interaction.defer();
+		const deferred = await interaction.defer().unwrap();
 
 		const attachment = await this.getAttachment(`${emoji.name}.${emoji.animated ? 'gif' : 'png'}`, getDiscordEmojiUrl(emoji));
 		const response = attachment.match({
-			ok: (data) => ({ content: resolveKey(interaction, Root.DiscordEmojiContent, { emoji }), files: [data] }),
-			err: () => ({ content: resolveUserKey(interaction, Root.InvalidDiscordEmoji) })
+			ok: (data) => ({ content: getSupportedLanguageT(interaction)('commands/emoji:discordEmojiContent', { emoji }), files: [data] }),
+			err: () => ({ content: getSupportedUserLanguageT(interaction)('commands/emoji:invalidDiscordEmoji') })
 		});
 		return deferred.update(response);
 	}

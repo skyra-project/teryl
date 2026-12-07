@@ -4,11 +4,10 @@ import { Command, RegisterMessageCommand, RegisterUserCommand, type TransformedA
 import { applyNameLocalizedBuilder } from '@skyra/http-framework-i18n';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
 import { escapeCodeBlock } from '#lib/common/escape';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
 
 export class UserCommand extends Command {
 	@RegisterMessageCommand((builder) =>
-		applyNameLocalizedBuilder(builder, LanguageKeys.Commands.Content.MessageJsonName) //
+		applyNameLocalizedBuilder(builder, 'commands/content:messageJsonName') //
 			.setIntegrationTypes(ApplicationIntegrationType.GuildInstall, ApplicationIntegrationType.UserInstall)
 			.setContexts(InteractionContextType.Guild, InteractionContextType.BotDM, InteractionContextType.PrivateChannel)
 	)
@@ -17,7 +16,7 @@ export class UserCommand extends Command {
 	}
 
 	@RegisterUserCommand((builder) =>
-		applyNameLocalizedBuilder(builder, LanguageKeys.Commands.Content.UserJsonName) //
+		applyNameLocalizedBuilder(builder, 'commands/content:userJsonName') //
 			.setIntegrationTypes(ApplicationIntegrationType.GuildInstall, ApplicationIntegrationType.UserInstall)
 			.setContexts(InteractionContextType.Guild, InteractionContextType.BotDM, InteractionContextType.PrivateChannel)
 	)
@@ -30,7 +29,7 @@ export class UserCommand extends Command {
 		const json = JSON.stringify(data, null, '\t');
 		if (json.length < 1988) return interaction.reply({ content: codeBlock('json', escapeCodeBlock(json)), flags: MessageFlags.Ephemeral });
 
-		const response = await interaction.defer({ flags: MessageFlags.Ephemeral });
+		const response = await interaction.defer({ flags: MessageFlags.Ephemeral }).unwrap();
 		const file = { name: `${id}.json`, data: Buffer.from(json, 'utf8'), contentType: 'application/json' } satisfies RawFile;
 		return response.update({ files: [file] });
 	}

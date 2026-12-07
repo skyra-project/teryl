@@ -3,15 +3,14 @@ import { Command, RegisterCommand } from '@skyra/http-framework';
 import { applyLocalizedBuilder, getSupportedLanguageT } from '@skyra/http-framework-i18n';
 import { TwitchBrandingColor, TwitchLogoUrl, areTwitchClientCredentialsSet, fetchUserFollowage, fetchUsers } from '@skyra/twitch-helpers';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
-
-const Root = LanguageKeys.Commands.Twitch;
 
 @RegisterCommand((builder) =>
-	applyLocalizedBuilder(builder, Root.RootName, Root.RootDescription) //
+	applyLocalizedBuilder(builder, 'commands/twitch:name', 'commands/twitch:description') //
 		.setIntegrationTypes(ApplicationIntegrationType.GuildInstall, ApplicationIntegrationType.UserInstall)
 		.setContexts(InteractionContextType.Guild, InteractionContextType.BotDM, InteractionContextType.PrivateChannel)
-		.addStringOption((builder) => applyLocalizedBuilder(builder, Root.UserOptionsName).setMinLength(2).setMaxLength(20).setRequired(true))
+		.addStringOption((builder) =>
+			applyLocalizedBuilder(builder, 'commands/twitch:userOptionsName').setMinLength(2).setMaxLength(20).setRequired(true)
+		)
 )
 export class UserCommand extends Command {
 	public constructor(context: Command.LoaderContext) {
@@ -23,17 +22,17 @@ export class UserCommand extends Command {
 
 		const users = await fetchUsers({ logins: [options.name] });
 		if (users.isErr() || users.isOkAnd((value) => value.data.length === 0)) {
-			const content = t(Root.UserDoesNotExist);
+			const content = t('commands/twitch:userDoesNotExist');
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
 		const [channel] = users.unwrap().data;
 		const followage = await fetchUserFollowage('', channel.id);
 
-		const titles = t(Root.UserEmbedTitles);
+		const titles = t('commands/twitch:userEmbedTitles', { returnObjects: true });
 
-		const followers = t(Root.UserEmbedFieldFollowers, { value: followage.match({ ok: (v) => v.total, err: () => 0 }) });
-		const views = t(Root.UserEmbedFieldViews, { value: channel.view_count });
+		const followers = t('commands/twitch:userEmbedFieldFollowers', { value: followage.match({ ok: (v) => v.total, err: () => 0 }) });
+		const views = t('commands/twitch:userEmbedFieldViews', { value: channel.view_count });
 		const partner = t(UserCommand.AffiliateTypes[channel.broadcaster_type]);
 		const embed = new EmbedBuilder()
 			.setColor(TwitchBrandingColor)
@@ -50,10 +49,10 @@ export class UserCommand extends Command {
 	}
 
 	private static readonly AffiliateTypes = {
-		affiliate: Root.UserAffiliate,
-		partner: Root.UserPartner,
-		'': Root.UserNotAffiliated
-	};
+		affiliate: 'commands/twitch:userAffiliate',
+		partner: 'commands/twitch:userPartner',
+		'': 'commands/twitch:userNotAffiliated'
+	} as const;
 }
 
 interface Options {

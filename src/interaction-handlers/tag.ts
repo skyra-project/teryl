@@ -2,18 +2,17 @@ import { inlineCode } from '@discordjs/builders';
 import { Result } from '@sapphire/result';
 import { isNullish } from '@sapphire/utilities';
 import { InteractionHandler } from '@skyra/http-framework';
-import { resolveUserKey } from '@skyra/http-framework-i18n';
-import { MessageFlags } from 'discord-api-types/v10';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
+import { getSupportedUserLanguageT } from '@skyra/http-framework-i18n';
+import { MessageFlags, type ModalSubmitActionRowComponent } from 'discord-api-types/v10';
 import { getTag } from '#lib/utilities/tags';
 
 export class UserHandler extends InteractionHandler {
 	public async run(interaction: Interaction, parameters: Parameters) {
-		const content = interaction.data.components[0].components[0].value;
+		const content = (interaction.data.components[0] as ModalSubmitActionRowComponent).components[0].value;
 		const embed = parameters[1] === '1';
 		const lengthLimit = embed ? 2048 : 2000;
 		if ([...content].length > lengthLimit) {
-			const content = resolveUserKey(interaction, LanguageKeys.Commands.ManageTag.TooManyCharacters, { value: lengthLimit });
+			const content = getSupportedUserLanguageT(interaction)('commands/manage-tag:tooManyCharacters', { value: lengthLimit });
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -23,8 +22,11 @@ export class UserHandler extends InteractionHandler {
 
 		if (parameters[0] === 'add') {
 			const result = await Result.fromAsync(this.container.prisma.tag.create({ data: { name, content, embed, embedColor, guildId } }));
-			const key = result.isOk() ? LanguageKeys.Commands.ManageTag.AddSuccess : LanguageKeys.Commands.ManageTag.Exists;
-			return interaction.reply({ content: resolveUserKey(interaction, key, { value: inlineCode(name) }), flags: MessageFlags.Ephemeral });
+			const key = result.isOk() ? 'commands/manage-tag:addSuccess' : 'commands/manage-tag:exists';
+			return interaction.reply({
+				content: getSupportedUserLanguageT(interaction)(key, { value: inlineCode(name) }),
+				flags: MessageFlags.Ephemeral
+			});
 		}
 
 		const nextName = parameters[4];
@@ -32,7 +34,7 @@ export class UserHandler extends InteractionHandler {
 			const targetExisting = await getTag(guildId, nextName);
 			if (!isNullish(targetExisting)) {
 				return interaction.reply({
-					content: resolveUserKey(interaction, LanguageKeys.Commands.ManageTag.Exists, { value: inlineCode(name) })
+					content: getSupportedUserLanguageT(interaction)('commands/manage-tag:exists', { value: inlineCode(name) })
 				});
 			}
 		}
@@ -43,8 +45,11 @@ export class UserHandler extends InteractionHandler {
 				data: { name: nextName, content, embed, embedColor }
 			})
 		);
-		const key = result.isOk() ? LanguageKeys.Commands.ManageTag.EditSuccess : LanguageKeys.Commands.ManageTag.Exists;
-		return interaction.reply({ content: resolveUserKey(interaction, key, { value: inlineCode(name) }), flags: MessageFlags.Ephemeral });
+		const key = result.isOk() ? 'commands/manage-tag:editSuccess' : 'commands/manage-tag:exists';
+		return interaction.reply({
+			content: getSupportedUserLanguageT(interaction)(key, { value: inlineCode(name) }),
+			flags: MessageFlags.Ephemeral
+		});
 	}
 }
 

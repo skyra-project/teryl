@@ -19,8 +19,7 @@ import {
 	getSupportedLanguageName,
 	getSupportedLanguageT,
 	getSupportedUserLanguageName,
-	resolveKey,
-	resolveUserKey
+	getSupportedUserLanguageT
 } from '@skyra/http-framework-i18n';
 import {
 	ApplicationIntegrationType,
@@ -34,15 +33,12 @@ import { DateTime, Duration } from 'luxon';
 import { BrandingColors, Emojis } from '#lib/common/constants';
 import { escapeCodeBlock, escapeInlineCode } from '#lib/common/escape';
 import { cut } from '#lib/common/strings';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
 import type { ReminderScheduler } from '#lib/schedules/ReminderScheduler';
 import { DateParser } from '#lib/utilities/DateParser';
 import { makeButtonRow } from '#lib/utilities/components';
 
-const Root = LanguageKeys.Commands.Reminders;
-
 @RegisterCommand((builder) =>
-	applyLocalizedBuilder(builder, Root.RootName, Root.RootDescription) //
+	applyLocalizedBuilder(builder, 'commands/reminders:name', 'commands/reminders:description') //
 		.setIntegrationTypes(ApplicationIntegrationType.GuildInstall, ApplicationIntegrationType.UserInstall)
 		.setContexts(InteractionContextType.Guild, InteractionContextType.BotDM, InteractionContextType.PrivateChannel)
 )
@@ -74,7 +70,7 @@ export class UserCommand extends Command {
 	}
 
 	@RegisterSubcommand((builder) =>
-		applyLocalizedBuilder(builder, Root.Create)
+		applyLocalizedBuilder(builder, 'commands/reminders:create')
 			.addStringOption(createContentOption().setRequired(true))
 			.addStringOption(createTimeOption().setRequired(true))
 			.addBooleanOption(createPublicOption())
@@ -97,18 +93,18 @@ export class UserCommand extends Command {
 
 		const parameters = { id: inlineCode(id), time: time(date, TimestampStyles.LongDateTime) };
 		if (!options.public) {
-			const content = resolveUserKey(interaction, Root.CreateContent, parameters);
+			const content = getSupportedUserLanguageT(interaction)('commands/reminders:createContent', parameters);
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
 		const t = getSupportedLanguageT(interaction);
-		const content = t(Root.CreateContentPublic, parameters);
+		const content = t('commands/reminders:createContentPublic', parameters);
 		const embed = new EmbedBuilder()
 			.setColor(BrandingColors.Primary)
 			.setDescription(data.content)
 			.setFooter({ text: id })
 			.setTimestamp(data.time);
-		const response = await interaction.reply({ content, embeds: [embed.toJSON()] });
+		const response = await interaction.reply({ content, embeds: [embed.toJSON()] }).unwrap();
 		const message = (await response.get()).unwrap();
 		await this.container.prisma.reminderMetadata.create({
 			data: { reminderId: id, channelId: BigInt(message.channelId), messageId: BigInt(message.id) },
@@ -119,13 +115,13 @@ export class UserCommand extends Command {
 			new ButtonBuilder() //
 				.setCustomId(`reminders.${id}`)
 				.setStyle(ButtonStyle.Primary)
-				.setLabel(t(Root.Subscribe, { amount: 0 }))
+				.setLabel(t('commands/reminders:subscribe', { amount: 0 }))
 		);
 		return response.update({ components: [components.toJSON()] });
 	}
 
 	@RegisterSubcommand((builder) =>
-		applyLocalizedBuilder(builder, Root.Update)
+		applyLocalizedBuilder(builder, 'commands/reminders:update')
 			.addStringOption(createIdOption().setRequired(true))
 			.addStringOption(createContentOption())
 			.addStringOption(createTimeOption())
@@ -133,7 +129,7 @@ export class UserCommand extends Command {
 	)
 	public async update(interaction: Command.ChatInputInteraction, options: UpdateOptions) {
 		if (isNullishOrEmpty(options.duration) && isNullishOrEmpty(options.content)) {
-			const content = resolveUserKey(interaction, Root.UpdateMissingOptions);
+			const content = getSupportedUserLanguageT(interaction)('commands/reminders:updateMissingOptions');
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -156,12 +152,12 @@ export class UserCommand extends Command {
 			content: options.content?.replaceAll('\\n', '\n'),
 			silent: options.silent
 		});
-		const content = resolveUserKey(interaction, Root.UpdateContent, parameters);
+		const content = getSupportedUserLanguageT(interaction)('commands/reminders:updateContent', parameters);
 		const response = await interaction.reply({ content, flags: MessageFlags.Ephemeral });
 
 		if (rescheduled && reminder.metadata) {
 			const body = {
-				content: resolveKey(interaction, Root.CreateContentPublic, parameters)
+				content: getSupportedLanguageT(interaction)('commands/reminders:createContentPublic', parameters)
 			} satisfies RESTPatchAPIChannelMessageJSONBody;
 
 			const route = Routes.channelMessage(reminder.metadata.channelId.toString(), reminder.metadata.messageId.toString());
@@ -171,7 +167,7 @@ export class UserCommand extends Command {
 		return response;
 	}
 
-	@RegisterSubcommand((builder) => applyLocalizedBuilder(builder, Root.Delete).addStringOption(createIdOption().setRequired(true)))
+	@RegisterSubcommand((builder) => applyLocalizedBuilder(builder, 'commands/reminders:delete').addStringOption(createIdOption().setRequired(true)))
 	public async delete(interaction: Command.ChatInputInteraction, options: IdOptions) {
 		const reminder = await this.container.prisma.reminder.findFirst({
 			where: { id: options.id, userId: BigInt(interaction.user.id) },
@@ -180,7 +176,7 @@ export class UserCommand extends Command {
 		if (isNullish(reminder)) return this.invalidId(interaction, options.id);
 
 		await this.container.reminders.remove(reminder.id);
-		const content = resolveUserKey(interaction, Root.DeleteContent, {
+		const content = getSupportedUserLanguageT(interaction)('commands/reminders:deleteContent', {
 			id: inlineCode(reminder.id),
 			time: time(reminder.time, TimestampStyles.LongDateTime),
 			content: codeBlock(escapeCodeBlock(reminder.content))
@@ -195,7 +191,7 @@ export class UserCommand extends Command {
 		return response;
 	}
 
-	@RegisterSubcommand((builder) => applyLocalizedBuilder(builder, Root.Show).addStringOption(createIdOption().setRequired(true)))
+	@RegisterSubcommand((builder) => applyLocalizedBuilder(builder, 'commands/reminders:show').addStringOption(createIdOption().setRequired(true)))
 	public async show(interaction: Command.ChatInputInteraction, options: IdOptions) {
 		const userId = BigInt(interaction.user.id);
 		const reminder = await this.container.prisma.reminder.findFirst({
@@ -213,7 +209,7 @@ export class UserCommand extends Command {
 		return interaction.reply({ embeds: [embed.toJSON()], components, flags: MessageFlags.Ephemeral });
 	}
 
-	@RegisterSubcommand((builder) => applyLocalizedBuilder(builder, Root.List))
+	@RegisterSubcommand((builder) => applyLocalizedBuilder(builder, 'commands/reminders:list'))
 	public async list(interaction: Command.ChatInputInteraction) {
 		const userId = BigInt(interaction.user.id);
 		const reminders = await this.container.prisma.reminder.findMany({
@@ -222,7 +218,7 @@ export class UserCommand extends Command {
 			take: 10
 		});
 		if (isNullishOrEmpty(reminders)) {
-			const content = resolveUserKey(interaction, Root.ListEmpty, { commandId: interaction.data.id });
+			const content = getSupportedUserLanguageT(interaction)('commands/reminders:listEmpty', { commandId: interaction.data.id });
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -231,7 +227,7 @@ export class UserCommand extends Command {
 	}
 
 	private invalidId(interaction: Command.ChatInputInteraction, id: string) {
-		const content = resolveUserKey(interaction, Root.InvalidId, { id: inlineCode(escapeInlineCode(id)) });
+		const content = getSupportedUserLanguageT(interaction)('commands/reminders:invalidId', { id: inlineCode(escapeInlineCode(id)) });
 		return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 	}
 
@@ -239,7 +235,7 @@ export class UserCommand extends Command {
 		const now = Date.now();
 		const duration = new SapphireDuration(input);
 		if (!Number.isInteger(duration.offset)) {
-			return err(resolveUserKey(interaction, Root.InvalidDuration, { value: inlineCode(escapeInlineCode(input)) }));
+			return err(getSupportedUserLanguageT(interaction)('commands/reminders:invalidDuration', { value: inlineCode(escapeInlineCode(input)) }));
 		}
 
 		return this.checkRanges(
@@ -268,8 +264,8 @@ export class UserCommand extends Command {
 	}
 
 	private checkRanges(interaction: Command.ChatInputInteraction, now: number, offset: Duration) {
-		if (offset.as('minutes') < 1) return err(resolveUserKey(interaction, Root.DurationTooShort));
-		if (offset.as('years') > 1) return err(resolveUserKey(interaction, Root.DurationTooLong));
+		if (offset.as('minutes') < 1) return err(getSupportedUserLanguageT(interaction)('commands/reminders:durationTooShort'));
+		if (offset.as('years') > 1) return err(getSupportedUserLanguageT(interaction)('commands/reminders:durationTooLong'));
 		return ok(DateTime.fromMillis(now).plus(offset).toJSDate());
 	}
 
@@ -292,30 +288,30 @@ export class UserCommand extends Command {
 		if (isNullish(metadata)) return [];
 
 		const url = messageLink(metadata.channelId.toString(), metadata.messageId.toString());
-		const label = resolveUserKey(interaction, Root.LinkTo);
+		const label = getSupportedUserLanguageT(interaction)('commands/reminders:linkTo');
 		const row = makeButtonRow(new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(url).setLabel(label));
 		return [row.toJSON()];
 	}
 }
 
 function createIdOption() {
-	return applyLocalizedBuilder(new SlashCommandStringOption(), Root.OptionsId).setAutocomplete(true);
+	return applyLocalizedBuilder(new SlashCommandStringOption(), 'commands/reminders:optionsId').setAutocomplete(true);
 }
 
 function createContentOption() {
-	return applyLocalizedBuilder(new SlashCommandStringOption(), Root.OptionsContent).setMaxLength(1024);
+	return applyLocalizedBuilder(new SlashCommandStringOption(), 'commands/reminders:optionsContent').setMaxLength(1024);
 }
 
 function createTimeOption() {
-	return applyLocalizedBuilder(new SlashCommandStringOption(), Root.OptionsDuration).setMinLength(2).setMaxLength(256);
+	return applyLocalizedBuilder(new SlashCommandStringOption(), 'commands/reminders:optionsDuration').setMinLength(2).setMaxLength(256);
 }
 
 function createPublicOption() {
-	return applyLocalizedBuilder(new SlashCommandBooleanOption(), Root.OptionsPublic);
+	return applyLocalizedBuilder(new SlashCommandBooleanOption(), 'commands/reminders:optionsPublic');
 }
 
 function createSilentOption() {
-	return applyLocalizedBuilder(new SlashCommandBooleanOption(), Root.OptionsSilent);
+	return applyLocalizedBuilder(new SlashCommandBooleanOption(), 'commands/reminders:optionsSilent');
 }
 
 type AutoCompleteOptions = AutocompleteInteractionArguments<{ id: string }>;
