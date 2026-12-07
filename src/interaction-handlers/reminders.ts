@@ -16,7 +16,8 @@ export class UserHandler extends InteractionHandler {
 		});
 		if (isNullish(reminder)) {
 			const content = getSupportedUserLanguageT(interaction)('interaction-handlers/reminders:invalidId');
-			await interaction.reply({ content, flags: MessageFlags.Ephemeral }).unwrap();
+			const result = await interaction.reply({ content, flags: MessageFlags.Ephemeral });
+			if (result.isErr()) return result;
 			return this.container.rest.delete(Routes.channelMessage(interaction.channel.id, interaction.message.id));
 		}
 
@@ -27,7 +28,8 @@ export class UserHandler extends InteractionHandler {
 		const label = getSupportedLanguageT(interaction)('commands/reminders:subscribe', { amount });
 		const row = interaction.message.components![0] as APIActionRowComponent<APIButtonComponentWithCustomId>;
 		const component = { ...row.components[0], label } satisfies APIButtonComponentWithCustomId;
-		await interaction.update({ components: [{ ...row, components: [component] }] }).unwrap();
+		const result = await interaction.update({ components: [{ ...row, components: [component] }] });
+		if (result.isErr()) return result;
 		return interaction.followup({ content, flags: MessageFlags.Ephemeral });
 	}
 
