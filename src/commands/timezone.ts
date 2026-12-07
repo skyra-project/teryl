@@ -2,15 +2,12 @@ import { SlashCommandStringOption } from '@discordjs/builders';
 import { Result } from '@sapphire/result';
 import { isNullish } from '@sapphire/utilities';
 import { Command, RegisterCommand, RegisterSubcommand, type AutocompleteInteractionArguments } from '@skyra/http-framework';
-import { applyLocalizedBuilder, getSupportedUserLanguageName, resolveUserKey } from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, getSupportedUserLanguageName, getSupportedUserLanguageT } from '@skyra/http-framework-i18n';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
 import { getTimeZone, MaximumLength, MinimumLength, searchTimeZone } from '#lib/utilities/tz';
 
-const Root = LanguageKeys.Commands.TimeZone;
-
 @RegisterCommand((builder) =>
-	applyLocalizedBuilder(builder, Root.RootName, Root.RootDescription) //
+	applyLocalizedBuilder(builder, 'commands/timezone:name', 'commands/timezone:description') //
 		.setIntegrationTypes(ApplicationIntegrationType.GuildInstall, ApplicationIntegrationType.UserInstall)
 		.setContexts(InteractionContextType.Guild, InteractionContextType.BotDM, InteractionContextType.PrivateChannel)
 )
@@ -25,11 +22,11 @@ export class UserCommand extends Command {
 		});
 	}
 
-	@RegisterSubcommand((builder) => applyLocalizedBuilder(builder, Root.Use).addStringOption(createNameOption()))
+	@RegisterSubcommand((builder) => applyLocalizedBuilder(builder, 'commands/timezone:use').addStringOption(createNameOption()))
 	public async use(interaction: Command.ChatInputInteraction, options: Options) {
 		const entry = getTimeZone(options.name);
 		if (isNullish(entry)) {
-			const content = resolveUserKey(interaction, Root.InvalidTimeZone, { value: options.name });
+			const content = getSupportedUserLanguageT(interaction)('commands/timezone:invalidTimeZone', { value: options.name });
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -43,12 +40,12 @@ export class UserCommand extends Command {
 			})
 		);
 
-		const key = result.isOk() ? Root.UseSuccess : Root.UseFailure;
-		const content = resolveUserKey(interaction, key, { value: tz });
+		const key = result.isOk() ? 'commands/timezone:useSuccess' : 'commands/timezone:useFailure';
+		const content = getSupportedUserLanguageT(interaction)(key, { value: tz });
 		return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 	}
 
-	@RegisterSubcommand((builder) => applyLocalizedBuilder(builder, Root.Reset))
+	@RegisterSubcommand((builder) => applyLocalizedBuilder(builder, 'commands/timezone:reset'))
 	public async reset(interaction: Command.ChatInputInteraction) {
 		const result = await Result.fromAsync(
 			this.container.prisma.user.update({
@@ -58,16 +55,16 @@ export class UserCommand extends Command {
 			})
 		);
 
-		const key = result.isOk() ? Root.ResetSuccess : Root.ResetFailure;
-		const content = resolveUserKey(interaction, key);
+		const key = result.isOk() ? 'commands/timezone:resetSuccess' : 'commands/timezone:resetFailure';
+		const content = getSupportedUserLanguageT(interaction)(key);
 		return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 	}
 
-	@RegisterSubcommand((builder) => applyLocalizedBuilder(builder, Root.View).addStringOption(createNameOption()))
+	@RegisterSubcommand((builder) => applyLocalizedBuilder(builder, 'commands/timezone:view').addStringOption(createNameOption()))
 	public async view(interaction: Command.ChatInputInteraction, options: Options) {
 		const entry = getTimeZone(options.name);
 		if (isNullish(entry)) {
-			const content = resolveUserKey(interaction, Root.InvalidTimeZone, { value: options.name });
+			const content = getSupportedUserLanguageT(interaction)('commands/timezone:invalidTimeZone', { value: options.name });
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -76,13 +73,13 @@ export class UserCommand extends Command {
 			dateStyle: 'short',
 			timeStyle: 'medium'
 		});
-		const content = resolveUserKey(interaction, Root.ViewContent, { tz: entry.name, time: dtf.format() });
+		const content = getSupportedUserLanguageT(interaction)('commands/timezone:viewContent', { tz: entry.name, time: dtf.format() });
 		return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 	}
 }
 
 function createNameOption() {
-	return applyLocalizedBuilder(new SlashCommandStringOption(), Root.OptionsName)
+	return applyLocalizedBuilder(new SlashCommandStringOption(), 'commands/timezone:optionsName')
 		.setMinLength(MinimumLength)
 		.setMaxLength(MaximumLength)
 		.setRequired(true)

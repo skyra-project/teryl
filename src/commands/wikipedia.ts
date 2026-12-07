@@ -3,19 +3,16 @@ import { Time } from '@sapphire/duration';
 import { Result, err, ok } from '@sapphire/result';
 import { isNullishOrEmpty } from '@sapphire/utilities';
 import { Command, RegisterCommand, type AutocompleteInteractionArguments } from '@skyra/http-framework';
-import { applyLocalizedBuilder, resolveKey, resolveUserKey, type TypedT } from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, getSupportedLanguageT, getSupportedUserLanguageT, type LocaleKey } from '@skyra/http-framework-i18n';
 import { Json, isAbortError, safeTimedFetch } from '@skyra/safe-fetch';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
 import { BrandingColors } from '#lib/common/constants';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
-
-const Root = LanguageKeys.Commands.Wikipedia;
 
 @RegisterCommand((builder) =>
-	applyLocalizedBuilder(builder, Root.RootName, Root.RootDescription) //
+	applyLocalizedBuilder(builder, 'commands/wikipedia:name', 'commands/wikipedia:description') //
 		.setIntegrationTypes(ApplicationIntegrationType.GuildInstall, ApplicationIntegrationType.UserInstall)
 		.setContexts(InteractionContextType.Guild, InteractionContextType.BotDM, InteractionContextType.PrivateChannel)
-		.addStringOption((builder) => applyLocalizedBuilder(builder, Root.OptionsInput).setAutocomplete(true).setRequired(true))
+		.addStringOption((builder) => applyLocalizedBuilder(builder, 'commands/wikipedia:optionsInput').setAutocomplete(true).setRequired(true))
 )
 export class UserCommand extends Command {
 	public override async autocompleteRun(interaction: Command.AutocompleteInteraction, options: AutocompleteInteractionArguments<Options>) {
@@ -30,7 +27,7 @@ export class UserCommand extends Command {
 	public override async chatInputRun(interaction: Command.ChatInputInteraction, options: Options) {
 		const result = await this.query(options.input);
 		if (result.isErr()) {
-			const content = resolveUserKey(interaction, result.unwrapErr());
+			const content = getSupportedUserLanguageT(interaction)(result.unwrapErr());
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -46,7 +43,7 @@ export class UserCommand extends Command {
 		} else {
 			const url = UserCommand.titleToUrl(data.title, data.iw);
 			const link = hyperlink(inlineCode(`${data.iw}.wikipedia.org`), url);
-			embed.setURL(url).setDescription(resolveKey(interaction, Root.InterWiki, { link }));
+			embed.setURL(url).setDescription(getSupportedLanguageT(interaction)('commands/wikipedia:interWiki', { link }));
 		}
 
 		return interaction.reply({ embeds: [embed.toJSON()] });
@@ -68,7 +65,7 @@ export class UserCommand extends Command {
 			.then((result) => result.unwrapOr([]));
 	}
 
-	private async query(input: string): Promise<Result<QueryCacheValue, TypedT>> {
+	private async query(input: string): Promise<Result<QueryCacheValue, LocaleKey>> {
 		const key = `wiki:query:${input}`;
 		const cached = await this.container.redis.get(key);
 		if (!isNullishOrEmpty(cached)) return ok(JSON.parse(cached));
@@ -88,14 +85,14 @@ export class UserCommand extends Command {
 
 		const result = await Json<QueryResult>(safeTimedFetch(url, Time.Second * 2));
 		const entry = result.match({
-			ok: (value): Result<QueryCacheValue, TypedT> => {
+			ok: (value): Result<QueryCacheValue, LocaleKey> => {
 				if (UserCommand.isPage(value.query)) {
 					const page = value.query.pages[value.query.pageids[0]];
 					return ok({ type: QueryCacheType.Page, id: page.pageid, title: page.title, extract: page.extract });
 				}
 
 				if (UserCommand.isMissing(value.query)) {
-					return err(Root.NoResults);
+					return err('commands/wikipedia:noResults');
 				}
 
 				if (UserCommand.isInterWiki(value.query)) {
@@ -104,13 +101,13 @@ export class UserCommand extends Command {
 				}
 
 				this.container.logger.error('[Wikipedia] Unknown Response', value);
-				return err(Root.UnknownError);
+				return err('commands/wikipedia:unknownError');
 			},
-			err: (error) => {
-				if (isAbortError(error)) return err(Root.AbortError);
+			err: (error): Result<QueryCacheValue, LocaleKey> => {
+				if (isAbortError(error)) return err('commands/wikipedia:abortError');
 
 				this.container.logger.error(error);
-				return err(Root.UnknownError);
+				return err('commands/wikipedia:unknownError');
 			}
 		});
 

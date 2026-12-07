@@ -4,6 +4,8 @@
 		"module": "NodeNext",
 		"moduleResolution": "NodeNext",
 		"target": "ESNext",
-		"removeComments": true
+		"lib": ["ESNext", "DOM"],
+		"removeComments": true,
+		"skipLibCheck": true
 	}
 }

@@ -13,7 +13,7 @@ export default defineConfig({
 		coverage: {
 			reporter: ['text', 'lcov', 'cobertura'],
 			include: ['src/lib/**'],
-			exclude: ['src/lib/i18n', 'src/lib/setup', 'src/lib/types']
+			exclude: ['src/lib/setup', 'src/lib/types']
 		}
 	},
 	esbuild: {

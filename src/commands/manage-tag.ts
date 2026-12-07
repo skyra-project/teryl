@@ -2,18 +2,15 @@ import { ActionRowBuilder, SlashCommandBooleanOption, SlashCommandStringOption, 
 import { Result, err, ok } from '@sapphire/result';
 import { isNullish, isNullishOrEmpty } from '@sapphire/utilities';
 import { Command, RegisterCommand, RegisterSubcommand, type AutocompleteInteractionArguments } from '@skyra/http-framework';
-import { applyLocalizedBuilder, getSupportedUserLanguageT, resolveUserKey, type TypedFT, type TypedT, type Value } from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, getSupportedUserLanguageT, type LocaleTFunction } from '@skyra/http-framework-i18n';
 import { isAbortError } from '@skyra/safe-fetch';
 import { rgb } from 'culori';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags, PermissionFlagsBits, TextInputStyle } from 'discord-api-types/v10';
 import { escapeCodeBlock } from '#lib/common/escape';
 import { clamp256 } from '#lib/common/numbers';
 import { cut } from '#lib/common/strings';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
 import { DefaultLimits, fetchLimits } from '#lib/utilities/ring';
 import { getTag, makeTagChoices, sanitizeTagName, searchTag } from '#lib/utilities/tags';
-
-const Root = LanguageKeys.Commands.ManageTag;
 
 /**
  * The content's max length is set to 4096, which is exactly 2048 * 2, however, we still set limits internally:
@@ -32,7 +29,7 @@ const Root = LanguageKeys.Commands.ManageTag;
 const MaximumContentLength = 4096;
 
 @RegisterCommand((builder) =>
-	applyLocalizedBuilder(builder, Root.RootName, Root.RootDescription)
+	applyLocalizedBuilder(builder, 'commands/manage-tag:name', 'commands/manage-tag:description')
 		.setIntegrationTypes(ApplicationIntegrationType.GuildInstall)
 		.setContexts(InteractionContextType.Guild)
 		.setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
@@ -45,7 +42,7 @@ export class UserCommand extends Command {
 	}
 
 	@RegisterSubcommand((builder) =>
-		applyLocalizedBuilder(builder, Root.Add)
+		applyLocalizedBuilder(builder, 'commands/manage-tag:add')
 			.addStringOption(makeNameOption().setMaxLength(32))
 			.addStringOption(makeContentOption())
 			.addBooleanOption(makeEmbedOption())
@@ -57,7 +54,8 @@ export class UserCommand extends Command {
 
 		const guildId = this.getGuildId(interaction);
 		const existing = await getTag(guildId, name);
-		if (!isNullish(existing)) return this.replyLocalizedEphemeral(interaction, Root.Exists, inlineCode(name));
+		if (!isNullish(existing))
+			return this.replyLocalizedEphemeral(interaction, (t) => t('commands/manage-tag:exists', { value: inlineCode(name) }));
 
 		const countResult = await this.canAddMoreTags(interaction, guildId);
 		if (countResult.isErr()) return this.replyEphemeral(interaction, countResult.unwrapErr());
@@ -71,10 +69,14 @@ export class UserCommand extends Command {
 		if (isNullishOrEmpty(options.content)) {
 			const t = getSupportedUserLanguageT(interaction);
 			const row = new ActionRowBuilder<TextInputBuilder>().addComponents(
-				new TextInputBuilder().setCustomId('content').setLabel(t(Root.ModalContent)).setRequired(true).setStyle(TextInputStyle.Paragraph)
+				new TextInputBuilder()
+					.setCustomId('content')
+					.setLabel(t('commands/manage-tag:modalContent'))
+					.setRequired(true)
+					.setStyle(TextInputStyle.Paragraph)
 			);
 			return interaction.showModal({
-				title: t(Root.Modal),
+				title: t('commands/manage-tag:modal'),
 				components: [row.toJSON()],
 				custom_id: `tag.add.${embed ? 1 : 0}.${embedColor}.${name}`
 			});
@@ -82,38 +84,41 @@ export class UserCommand extends Command {
 
 		const lengthLimit = embed ? 2048 : 2000;
 		if ([...options.content].length > lengthLimit) {
-			return this.replyLocalizedEphemeral(interaction, Root.TooManyCharacters, lengthLimit);
+			return this.replyLocalizedEphemeral(interaction, (t) => t('commands/manage-tag:tooManyCharacters', { value: lengthLimit }));
 		}
 
 		await this.container.prisma.tag.create({ data: { name, content: options.content, embed, embedColor, guildId } });
-		return this.replyLocalizedEphemeral(interaction, Root.AddSuccess, inlineCode(name));
+		return this.replyLocalizedEphemeral(interaction, (t) => t('commands/manage-tag:addSuccess', { value: inlineCode(name) }));
 	}
 
-	@RegisterSubcommand((builder) => applyLocalizedBuilder(builder, Root.Remove).addStringOption(makeNameOption().setAutocomplete(true)))
+	@RegisterSubcommand((builder) =>
+		applyLocalizedBuilder(builder, 'commands/manage-tag:remove').addStringOption(makeNameOption().setAutocomplete(true))
+	)
 	public async remove(interaction: Command.ChatInputInteraction, options: Options) {
 		const guildId = this.getGuildId(interaction);
 		const existing = await getTag(guildId, options.name);
-		if (isNullish(existing)) return this.replyLocalizedEphemeral(interaction, Root.Unknown, inlineCode(options.name));
+		if (isNullish(existing))
+			return this.replyLocalizedEphemeral(interaction, (t) => t('commands/manage-tag:unknown', { value: inlineCode(options.name) }));
 
 		const result = await Result.fromAsync(this.container.prisma.tag.delete({ where: { id: existing.id } }));
 		const content = result.match({
-			ok: (tag) => resolveUserKey(interaction, Root.RemoveSuccess, { value: inlineCode(tag.name) }),
-			err: () => Root.Unknown
+			ok: (tag) => getSupportedUserLanguageT(interaction)('commands/manage-tag:removeSuccess', { value: inlineCode(tag.name) }),
+			err: () => 'commands/manage-tag:unknown'
 		});
 		return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 	}
 
-	@RegisterSubcommand((builder) => applyLocalizedBuilder(builder, Root.RemoveAll))
+	@RegisterSubcommand((builder) => applyLocalizedBuilder(builder, 'commands/manage-tag:removeAll'))
 	public async removeAll(interaction: Command.ChatInputInteraction) {
 		const result = await this.container.prisma.tag.deleteMany({ where: { guildId: this.getGuildId(interaction) } });
 
 		return result.count === 0
-			? this.replyLocalizedEphemeral(interaction, Root.RemoveAllNoEntries)
-			: this.replyLocalizedEphemeral(interaction, Root.RemoveAllSuccess, result.count);
+			? this.replyLocalizedEphemeral(interaction, (t) => t('commands/manage-tag:removeAllNoEntries'))
+			: this.replyLocalizedEphemeral(interaction, (t) => t('commands/manage-tag:removeAllSuccess', { value: result.count }));
 	}
 
 	@RegisterSubcommand((builder) =>
-		applyLocalizedBuilder(builder, Root.Edit)
+		applyLocalizedBuilder(builder, 'commands/manage-tag:edit')
 			.addStringOption(makeNameOption().setAutocomplete(true))
 			.addStringOption(makeNewNameOption())
 			.addStringOption(makeContentOption())
@@ -123,7 +128,8 @@ export class UserCommand extends Command {
 	public async edit(interaction: Command.ChatInputInteraction, options: EditOptions) {
 		const guildId = this.getGuildId(interaction);
 		const existing = await getTag(guildId, options.name.toLowerCase());
-		if (isNullish(existing)) return this.replyLocalizedEphemeral(interaction, Root.Unknown, inlineCode(options.name));
+		if (isNullish(existing))
+			return this.replyLocalizedEphemeral(interaction, (t) => t('commands/manage-tag:unknown', { value: inlineCode(options.name) }));
 
 		const embedColorResult = this.getEmbedColor(interaction, options, existing.embedColor);
 		if (embedColorResult.isErr()) return this.replyEphemeral(interaction, inlineCode(embedColorResult.unwrapErr()));
@@ -135,7 +141,7 @@ export class UserCommand extends Command {
 
 			const targetExisting = await getTag(guildId, nextName);
 			if (!isNullish(targetExisting)) {
-				return this.replyLocalizedEphemeral(interaction, Root.Exists, inlineCode(nextName));
+				return this.replyLocalizedEphemeral(interaction, (t) => t('commands/manage-tag:exists', { value: inlineCode(nextName) }));
 			}
 		}
 
@@ -146,13 +152,13 @@ export class UserCommand extends Command {
 			const row = new ActionRowBuilder<TextInputBuilder>().addComponents(
 				new TextInputBuilder()
 					.setCustomId('content')
-					.setLabel(t(Root.ModalContent))
+					.setLabel(t('commands/manage-tag:modalContent'))
 					.setRequired(true)
 					.setStyle(TextInputStyle.Paragraph)
 					.setValue(existing.content)
 			);
 			return interaction.showModal({
-				title: t(Root.Modal),
+				title: t('commands/manage-tag:modal'),
 				components: [row.toJSON()],
 				custom_id: `tag.edit.${embed ? 1 : 0}.${embedColor}.${existing.name}.${nextName}`
 			});
@@ -161,18 +167,18 @@ export class UserCommand extends Command {
 		const content = options.content ?? existing.content;
 		const lengthLimit = embed ? 2048 : 2000;
 		if ([...content].length > lengthLimit) {
-			return this.replyLocalizedEphemeral(interaction, Root.TooManyCharacters, lengthLimit);
+			return this.replyLocalizedEphemeral(interaction, (t) => t('commands/manage-tag:tooManyCharacters', { value: lengthLimit }));
 		}
 
 		await this.container.prisma.tag.update({
 			where: { id: existing.id },
 			data: { name: nextName, content, embed, embedColor }
 		});
-		return this.replyLocalizedEphemeral(interaction, Root.EditSuccess, inlineCode(nextName));
+		return this.replyLocalizedEphemeral(interaction, (t) => t('commands/manage-tag:editSuccess', { value: inlineCode(nextName) }));
 	}
 
 	@RegisterSubcommand((builder) =>
-		applyLocalizedBuilder(builder, Root.Alias)
+		applyLocalizedBuilder(builder, 'commands/manage-tag:alias')
 			.addStringOption(makeNameOption().setAutocomplete(true))
 			.addStringOption(makeNewNameOption().setRequired(true))
 	)
@@ -180,20 +186,20 @@ export class UserCommand extends Command {
 		const name = options.name.toLowerCase();
 		const alias = sanitizeTagName(options['new-name']);
 		if (isNullishOrEmpty(alias)) return this.replyInvalidName(interaction, options['new-name']);
-		if (name === alias) return this.replyLocalizedEphemeral(interaction, Root.AliasSame, inlineCode(name));
+		if (name === alias) return this.replyLocalizedEphemeral(interaction, (t) => t('commands/manage-tag:aliasSame', { value: inlineCode(name) }));
 
 		const guildId = this.getGuildId(interaction);
 		const tag = await getTag(guildId, name, true as const);
-		if (isNullish(tag)) return this.replyLocalizedEphemeral(interaction, Root.Unknown, inlineCode(name));
+		if (isNullish(tag)) return this.replyLocalizedEphemeral(interaction, (t) => t('commands/manage-tag:unknown', { value: inlineCode(name) }));
 
 		const aliasEntry = tag.aliases.find((entry) => entry.name === alias);
 		if (!isNullish(aliasEntry)) {
 			const result = await Result.fromAsync(this.container.prisma.tagAlias.delete({ where: { id: aliasEntry.id } }));
 			const content = result.match({
-				ok: () => resolveUserKey(interaction, Root.AliasRemoveSuccess, { value: inlineCode(alias) }),
+				ok: () => getSupportedUserLanguageT(interaction)('commands/manage-tag:aliasRemoveSuccess', { value: inlineCode(alias) }),
 				err: (error) => {
 					this.container.logger.error('[TAG]', error);
-					return resolveUserKey(interaction, Root.AliasRemoveFailed, { value: inlineCode(alias) });
+					return getSupportedUserLanguageT(interaction)('commands/manage-tag:aliasRemoveFailed', { value: inlineCode(alias) });
 				}
 			});
 			return this.replyEphemeral(interaction, content);
@@ -203,28 +209,31 @@ export class UserCommand extends Command {
 		// No tag by name or alias of `alias`:
 		if (isNullish(target)) {
 			if (tag.aliases.length >= 10) {
-				return this.replyLocalizedEphemeral(interaction, Root.TooManyAliases, inlineCode(tag.name));
+				return this.replyLocalizedEphemeral(interaction, (t) => t('commands/manage-tag:tooManyAliases', { value: inlineCode(tag.name) }));
 			}
 
 			await this.container.prisma.tagAlias.create({ data: { name: alias, tagId: tag.id } });
-			return this.replyLocalizedEphemeral(interaction, Root.AliasSuccess, inlineCode(alias));
+			return this.replyLocalizedEphemeral(interaction, (t) => t('commands/manage-tag:aliasSuccess', { value: inlineCode(alias) }));
 		}
 
-		return this.replyLocalizedEphemeral(
-			interaction,
-			target.name === alias
-				? Root.AliasUsed // Tag by name of `alias`
-				: Root.AliasIncompatible, // Tag by alias of `alias`, different ID
-			inlineCode(alias)
+		return this.replyLocalizedEphemeral(interaction, (t) =>
+			t(
+				target.name === alias
+					? 'commands/manage-tag:aliasUsed' // Tag by name of `alias`
+					: 'commands/manage-tag:aliasIncompatible', // Tag by alias of `alias`, different ID
+				{ value: inlineCode(alias) }
+			)
 		);
 	}
 
-	@RegisterSubcommand((builder) => applyLocalizedBuilder(builder, Root.Source).addStringOption(makeNameOption().setAutocomplete(true)))
+	@RegisterSubcommand((builder) =>
+		applyLocalizedBuilder(builder, 'commands/manage-tag:source').addStringOption(makeNameOption().setAutocomplete(true))
+	)
 	public async source(interaction: Command.ChatInputInteraction, options: Options) {
 		const name = options.name.toLowerCase();
 		const existing = await getTag(this.getGuildId(interaction), name);
 		return isNullish(existing)
-			? this.replyLocalizedEphemeral(interaction, Root.Unknown, inlineCode(name))
+			? this.replyLocalizedEphemeral(interaction, (t) => t('commands/manage-tag:unknown', { value: inlineCode(name) }))
 			: this.replyEphemeral(interaction, codeBlock('md', cut(escapeCodeBlock(existing.content), 1980)));
 	}
 
@@ -241,10 +250,10 @@ export class UserCommand extends Command {
 			ok: (value) =>
 				count < value.maximumTagCount
 					? ok()
-					: err(resolveUserKey(interaction, Root.TooManyTags, { amount: count, limit: value.maximumTagCount })),
+					: err(getSupportedUserLanguageT(interaction)('commands/manage-tag:tooManyTags', { amount: count, limit: value.maximumTagCount })),
 			err: (error) => {
-				const key = isAbortError(error) ? Root.AbortError : Root.UnknownError;
-				return err(resolveUserKey(interaction, key));
+				const key = isAbortError(error) ? 'commands/manage-tag:abortError' : 'commands/manage-tag:unknownError';
+				return err(getSupportedUserLanguageT(interaction)(key));
 			}
 		});
 	}
@@ -253,17 +262,12 @@ export class UserCommand extends Command {
 		return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 	}
 
-	private replyLocalizedEphemeral(interaction: Command.ChatInputInteraction, key: TypedT): Promise<unknown>;
-	private replyLocalizedEphemeral<T = string>(interaction: Command.ChatInputInteraction, key: TypedFT<Value<T>>, value: T): Promise<unknown>;
-	private replyLocalizedEphemeral<T = string>(interaction: Command.ChatInputInteraction, key: TypedT | TypedFT<Value<T>>, value?: T) {
-		return this.replyEphemeral(
-			interaction,
-			value === undefined ? resolveUserKey(interaction, key as TypedT) : resolveUserKey(interaction, key as TypedFT<Value<T>>, { value })
-		);
+	private replyLocalizedEphemeral(interaction: Command.ChatInputInteraction, resolve: (t: LocaleTFunction) => string) {
+		return this.replyEphemeral(interaction, resolve(getSupportedUserLanguageT(interaction)));
 	}
 
 	private replyInvalidName(interaction: Command.ChatInputInteraction, name: string) {
-		return this.replyLocalizedEphemeral(interaction, Root.InvalidTagName, inlineCode(name));
+		return this.replyLocalizedEphemeral(interaction, (t) => t('commands/manage-tag:invalidTagName', { value: inlineCode(name) }));
 	}
 
 	private getEmbedColor(interaction: Command.ChatInputInteraction, options: Pick<AddOptions, 'embed' | 'embed-color'>, previous = 0) {
@@ -274,7 +278,7 @@ export class UserCommand extends Command {
 
 		const parsed = rgb(raw);
 		return isNullish(parsed) //
-			? err(resolveUserKey(interaction, LanguageKeys.Commands.Color.InvalidColor, { value: inlineCode(raw) }))
+			? err(getSupportedUserLanguageT(interaction)('commands/color:invalidColor', { value: inlineCode(raw) }))
 			: ok((clamp256(parsed.r) << 16) | (clamp256(parsed.g) << 8) | clamp256(parsed.b));
 	}
 }
@@ -301,21 +305,21 @@ interface AliasOptions extends Options {
 }
 
 function makeNameOption() {
-	return applyLocalizedBuilder(new SlashCommandStringOption(), Root.OptionsName).setRequired(true);
+	return applyLocalizedBuilder(new SlashCommandStringOption(), 'commands/manage-tag:optionsName').setRequired(true);
 }
 
 function makeNewNameOption() {
-	return applyLocalizedBuilder(new SlashCommandStringOption(), Root.OptionsNewName).setMaxLength(32);
+	return applyLocalizedBuilder(new SlashCommandStringOption(), 'commands/manage-tag:optionsNewName').setMaxLength(32);
 }
 
 function makeContentOption() {
-	return applyLocalizedBuilder(new SlashCommandStringOption(), Root.OptionsContent).setMaxLength(MaximumContentLength);
+	return applyLocalizedBuilder(new SlashCommandStringOption(), 'commands/manage-tag:optionsContent').setMaxLength(MaximumContentLength);
 }
 
 function makeEmbedOption() {
-	return applyLocalizedBuilder(new SlashCommandBooleanOption(), Root.OptionsEmbed);
+	return applyLocalizedBuilder(new SlashCommandBooleanOption(), 'commands/manage-tag:optionsEmbed');
 }
 
 function makeEmbedColorOption() {
-	return applyLocalizedBuilder(new SlashCommandStringOption(), Root.OptionsEmbedColor).setMaxLength(32);
+	return applyLocalizedBuilder(new SlashCommandStringOption(), 'commands/manage-tag:optionsEmbedColor').setMaxLength(32);
 }

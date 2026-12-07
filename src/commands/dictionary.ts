@@ -2,21 +2,20 @@ import { readFile } from 'node:fs/promises';
 import { Time } from '@sapphire/duration';
 import { Result, none, some } from '@sapphire/result';
 import { Command, RegisterCommand, type MessageResponseOptions } from '@skyra/http-framework';
-import { applyLocalizedBuilder, getSupportedLanguageT, type TFunction } from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, getSupportedLanguageT, type LocaleTFunction } from '@skyra/http-framework-i18n';
 import { Json, isAbortError, safeTimedFetch, type FetchError } from '@skyra/safe-fetch';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
 import { PathSrc } from '#lib/common/constants';
 import { escapeInlineCode } from '#lib/common/escape';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
 import { DictionaryNoResultsError } from '#lib/utilities/DictionaryNoResultsError';
 
-const Root = LanguageKeys.Commands.Dictionary;
-
 @RegisterCommand((builder) =>
-	applyLocalizedBuilder(builder, Root.RootName, Root.RootDescription) //
+	applyLocalizedBuilder(builder, 'commands/dictionary:name', 'commands/dictionary:description') //
 		.setIntegrationTypes(ApplicationIntegrationType.GuildInstall, ApplicationIntegrationType.UserInstall)
 		.setContexts(InteractionContextType.Guild, InteractionContextType.BotDM, InteractionContextType.PrivateChannel)
-		.addStringOption((builder) => applyLocalizedBuilder(builder, Root.OptionsInput).setMinLength(2).setMaxLength(45).setRequired(true))
+		.addStringOption((builder) =>
+			applyLocalizedBuilder(builder, 'commands/dictionary:optionsInput').setMinLength(2).setMaxLength(45).setRequired(true)
+		)
 )
 export class UserCommand extends Command {
 	public override async chatInputRun(interaction: Command.ChatInputInteraction, args: Options) {
@@ -38,10 +37,10 @@ export class UserCommand extends Command {
 		return interaction.reply(body);
 	}
 
-	private handleOk(t: TFunction, input: string, result: DictionaryAPIResult) {
-		let lines = [t(Root.ContentTitle, { value: escapeInlineCode(result.word) })];
+	private handleOk(t: LocaleTFunction, input: string, result: DictionaryAPIResult) {
+		let lines: string[] = [t('commands/dictionary:contentTitle', { value: escapeInlineCode(result.word) })];
 
-		if (result.phonetic) lines.push(t(Root.ContentPhonetic, { value: result.phonetic }));
+		if (result.phonetic) lines.push(t('commands/dictionary:contentPhonetic', { value: result.phonetic }));
 
 		let escapeOutOfLoop = false;
 		for (const [index, meaning] of result.meanings.entries()) {
@@ -62,10 +61,10 @@ export class UserCommand extends Command {
 		return { content: lines.join('\n'), flags: BlockList.has(input) ? MessageFlags.Ephemeral : undefined } satisfies MessageResponseOptions;
 	}
 
-	private handleError(t: TFunction, input: string, error: FetchError | DictionaryNoResultsError) {
+	private handleError(t: LocaleTFunction, input: string, error: FetchError | DictionaryNoResultsError) {
 		if (error instanceof DictionaryNoResultsError) {
 			return {
-				content: t(Root.FetchNoResults, { value: escapeInlineCode(input) }),
+				content: t('commands/dictionary:fetchNoResults', { value: escapeInlineCode(input) }),
 				flags: MessageFlags.Ephemeral
 			} satisfies MessageResponseOptions;
 		}
@@ -77,29 +76,29 @@ export class UserCommand extends Command {
 	}
 
 	private getErrorKey(error: FetchError) {
-		if (isAbortError(error)) return Root.FetchAbort;
-		if (error.code === 404) return Root.FetchNoResults;
+		if (isAbortError(error)) return 'commands/dictionary:fetchAbort';
+		if (error.code === 404) return 'commands/dictionary:fetchNoResults';
 		if (error.code === 429) {
 			this.container.logger.error('[DICTIONARYAPI] 429: Request surpassed its rate limit');
-			return Root.FetchRateLimited;
+			return 'commands/dictionary:fetchRateLimited';
 		}
 		if (error.code >= 500) {
 			this.container.logger.warn('[DICTIONARYAPI] %d: Received a server error', error.code);
-			return Root.FetchServerError;
+			return 'commands/dictionary:fetchServerError';
 		}
 
 		this.container.logger.warn('[DICTIONARYAPI] %d: Received an unknown error status code', error.code);
-		return Root.FetchUnknownError;
+		return 'commands/dictionary:fetchUnknownError';
 	}
 
-	private makeContent(t: TFunction, meaning: DictionaryAPIMeaning, index: number) {
+	private makeContent(t: LocaleTFunction, meaning: DictionaryAPIMeaning, index: number) {
 		const meaningParts: string[] = [];
 
-		meaningParts.push(t(Root.ContentLexicalCategory, { value: meaning.partOfSpeech, index: index + 1 }));
+		meaningParts.push(t('commands/dictionary:contentLexicalCategory', { value: meaning.partOfSpeech, index: index + 1 }));
 
 		for (const [subIndex, definition] of meaning.definitions.entries()) {
 			meaningParts.push(
-				t(Root.ContentDefinition, {
+				t('commands/dictionary:contentDefinition', {
 					value: definition.definition,
 					index: index + 1,
 					subIndex: subIndex + 1
@@ -107,7 +106,7 @@ export class UserCommand extends Command {
 			);
 
 			if (definition.example) {
-				meaningParts.push('', t(Root.ContentExample, { value: definition.example }));
+				meaningParts.push('', t('commands/dictionary:contentExample', { value: definition.example }));
 			}
 		}
 

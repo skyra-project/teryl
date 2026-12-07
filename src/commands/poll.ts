@@ -1,22 +1,19 @@
 import { bold, SlashCommandStringOption } from '@discordjs/builders';
 import { Result } from '@sapphire/result';
 import { Command, Message, RegisterCommand } from '@skyra/http-framework';
-import { applyLocalizedBuilder, type TypedT } from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, type LocaleKey } from '@skyra/http-framework-i18n';
 import { ApplicationIntegrationType, InteractionContextType, Routes } from 'discord-api-types/v10';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
-
-const Root = LanguageKeys.Commands.Poll;
 
 @RegisterCommand((builder) =>
-	applyLocalizedBuilder(builder, Root.RootName, Root.RootDescription) //
+	applyLocalizedBuilder(builder, 'commands/poll:name', 'commands/poll:description') //
 		.setIntegrationTypes(ApplicationIntegrationType.GuildInstall, ApplicationIntegrationType.UserInstall)
 		.setContexts(InteractionContextType.Guild, InteractionContextType.PrivateChannel)
-		.addStringOption((builder) => applyLocalizedBuilder(builder, Root.OptionsTitle).setRequired(true))
-		.addStringOption(UserCommand.makeOption(Root.OptionsFirstName).setRequired(true))
-		.addStringOption(UserCommand.makeOption(Root.OptionsSecondName).setRequired(true))
-		.addStringOption(UserCommand.makeOption(Root.OptionsThirdName))
-		.addStringOption(UserCommand.makeOption(Root.OptionsFourthName))
-		.addStringOption(UserCommand.makeOption(Root.OptionsFifthName))
+		.addStringOption((builder) => applyLocalizedBuilder(builder, 'commands/poll:optionsTitle').setRequired(true))
+		.addStringOption(UserCommand.makeOption('commands/poll:optionsFirstName').setRequired(true))
+		.addStringOption(UserCommand.makeOption('commands/poll:optionsSecondName').setRequired(true))
+		.addStringOption(UserCommand.makeOption('commands/poll:optionsThirdName'))
+		.addStringOption(UserCommand.makeOption('commands/poll:optionsFourthName'))
+		.addStringOption(UserCommand.makeOption('commands/poll:optionsFifthName'))
 )
 export class UserCommand extends Command {
 	public override async chatInputRun(interaction: Command.ChatInputInteraction, options: Options) {
@@ -28,7 +25,7 @@ export class UserCommand extends Command {
 		const choices = [...set];
 		const content = `${bold(options.title)}\n${choices.map((choice, index) => `• ${NumberEmojis[index]} ${choice}`).join('\n')}`;
 
-		const result = await (await interaction.reply({ content })).get();
+		const result = await interaction.reply({ content }).andThen((response) => response.get());
 		await result.match({
 			ok: (message) => this.addReactions(message, set.size),
 			err: (error) => this.container.logger.error(error)
@@ -45,8 +42,8 @@ export class UserCommand extends Command {
 		}
 	}
 
-	private static makeOption(key: TypedT) {
-		return applyLocalizedBuilder(new SlashCommandStringOption(), key, Root.OptionsValueDescription);
+	private static makeOption(key: LocaleKey) {
+		return applyLocalizedBuilder(new SlashCommandStringOption(), key, 'commands/poll:optionsValueDescription');
 	}
 }
 

@@ -11,7 +11,6 @@ import {
 	type RESTPostAPICurrentUserCreateDMChannelJSONBody,
 	type RESTPostAPICurrentUserCreateDMChannelResult
 } from 'discord-api-types/v10';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
 import type { ReminderScheduler } from '#lib/schedules/ReminderScheduler';
 import { ScheduleHandler } from '#lib/structures/ScheduleHandler';
 
@@ -31,7 +30,7 @@ export class UserScheduleHandler extends ScheduleHandler<ReminderScheduler.Data>
 		const t = getT(data.language as Locale);
 
 		const users = [data.userId.toString(), ...data.subscriptions.map((subscription) => subscription.userId.toString())].slice(0, 24);
-		const content = t(LanguageKeys.ScheduleHandlers.Reminders.Public, {
+		const content = t('schedule-handlers/reminders:public', {
 			time: time(data.createdAt),
 			users: users.map((user) => userMention(user))
 		});
@@ -50,7 +49,7 @@ export class UserScheduleHandler extends ScheduleHandler<ReminderScheduler.Data>
 		const route = Routes.channelMessages(await this.getDM(data.userId));
 		const t = getT(data.language as Locale);
 
-		const content = t(LanguageKeys.ScheduleHandlers.Reminders.Private, { content: data.content, time: time(data.createdAt) });
+		const content = t('schedule-handlers/reminders:private', { content: data.content, time: time(data.createdAt) });
 		const body = {
 			content: `${content}\n${blockQuote(data.content)}`,
 			flags: data.silent ? MessageFlags.SuppressNotifications : undefined

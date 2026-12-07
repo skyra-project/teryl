@@ -1,7 +1,6 @@
 import { Collection, type ReadonlyCollection } from '@discordjs/collection';
-import { getT, loadedLocales, type TFunction, type TypedT } from '@skyra/http-framework-i18n';
+import { getT, loadedLocales, type LocaleKey, type LocaleTFunction } from '@skyra/http-framework-i18n';
 import type { LocaleString } from 'discord-api-types/v10';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
 import { BigDecimal, div, eq, mul, pow, type Decimal } from '#lib/utilities/conversion/BigDecimal';
 import { toSuperscript } from '#lib/utilities/conversion/superscript';
 import { Formulas, TemperatureUnit } from '#lib/utilities/conversion/temperature';
@@ -15,7 +14,7 @@ export interface UnitOptions {
 	/**
 	 * The name of the unit, e.g. 'meter'.
 	 */
-	readonly name: TypedT;
+	readonly name: LocaleKey;
 	/**
 	 * The symbol of the unit, e.g. 'm'.
 	 */
@@ -40,11 +39,11 @@ export interface UnitOptions {
 	/**
 	 * The prefix to use for this unit, e.g. Kilo.
 	 */
-	readonly prefixMultiplier?: TypedT | null;
+	readonly prefixMultiplier?: LocaleKey | null;
 	/**
 	 * The suffix to use for this unit, e.g. Square.
 	 */
-	readonly prefixDimension?: TypedT | null;
+	readonly prefixDimension?: LocaleKey | null;
 }
 
 export interface Unit extends Omit<UnitOptions, 'prefixes'> {
@@ -116,105 +115,103 @@ export enum UnitType {
  * @see {@link https://en.wikipedia.org/wiki/Metric_prefix}
  */
 export interface Prefix {
-	readonly name: TypedT;
+	readonly name: LocaleKey;
 	readonly symbol: string;
 	readonly value: Decimal;
 }
 
-const Root = LanguageKeys.Units;
-
 export const Prefixes = [
-	{ name: Root.Quetta, symbol: 'Q', value: BigDecimal(1e30) },
-	{ name: Root.Ronna, symbol: 'R', value: BigDecimal(1e27) },
-	{ name: Root.Yotta, symbol: 'Y', value: BigDecimal(1e24) },
-	{ name: Root.Zetta, symbol: 'Z', value: BigDecimal(1e21) },
-	{ name: Root.Exa, symbol: 'E', value: BigDecimal(1e18) },
-	{ name: Root.Peta, symbol: 'P', value: BigDecimal(1e15) },
-	{ name: Root.Tera, symbol: 'T', value: BigDecimal(1e12) },
-	{ name: Root.Giga, symbol: 'G', value: BigDecimal(1e9) },
-	{ name: Root.Mega, symbol: 'M', value: BigDecimal(1e6) },
-	{ name: Root.Kilo, symbol: 'k', value: BigDecimal(1e3) },
-	{ name: Root.Hecto, symbol: 'h', value: BigDecimal(1e2) },
-	{ name: Root.Deca, symbol: 'da', value: BigDecimal(1e1) },
-	{ name: Root.Deci, symbol: 'd', value: BigDecimal(1e-1) },
-	{ name: Root.Centi, symbol: 'c', value: BigDecimal(1e-2) },
-	{ name: Root.Milli, symbol: 'm', value: BigDecimal(1e-3) },
-	{ name: Root.Micro, symbol: 'µ', value: BigDecimal(1e-6) },
-	{ name: Root.Nano, symbol: 'n', value: BigDecimal(1e-9) },
-	{ name: Root.Pico, symbol: 'p', value: BigDecimal(1e-12) },
-	{ name: Root.Femto, symbol: 'f', value: BigDecimal(1e-15) },
-	{ name: Root.Atto, symbol: 'a', value: BigDecimal(1e-18) },
-	{ name: Root.Zepto, symbol: 'z', value: BigDecimal(1e-21) },
-	{ name: Root.Yocto, symbol: 'y', value: BigDecimal(1e-24) },
-	{ name: Root.Ronto, symbol: 'r', value: BigDecimal(1e-27) },
-	{ name: Root.Quecto, symbol: 'q', value: BigDecimal(1e-30) }
+	{ name: 'units:quetta', symbol: 'Q', value: BigDecimal(1e30) },
+	{ name: 'units:ronna', symbol: 'R', value: BigDecimal(1e27) },
+	{ name: 'units:yotta', symbol: 'Y', value: BigDecimal(1e24) },
+	{ name: 'units:zetta', symbol: 'Z', value: BigDecimal(1e21) },
+	{ name: 'units:exa', symbol: 'E', value: BigDecimal(1e18) },
+	{ name: 'units:peta', symbol: 'P', value: BigDecimal(1e15) },
+	{ name: 'units:tera', symbol: 'T', value: BigDecimal(1e12) },
+	{ name: 'units:giga', symbol: 'G', value: BigDecimal(1e9) },
+	{ name: 'units:mega', symbol: 'M', value: BigDecimal(1e6) },
+	{ name: 'units:kilo', symbol: 'k', value: BigDecimal(1e3) },
+	{ name: 'units:hecto', symbol: 'h', value: BigDecimal(1e2) },
+	{ name: 'units:deca', symbol: 'da', value: BigDecimal(1e1) },
+	{ name: 'units:deci', symbol: 'd', value: BigDecimal(1e-1) },
+	{ name: 'units:centi', symbol: 'c', value: BigDecimal(1e-2) },
+	{ name: 'units:milli', symbol: 'm', value: BigDecimal(1e-3) },
+	{ name: 'units:micro', symbol: 'µ', value: BigDecimal(1e-6) },
+	{ name: 'units:nano', symbol: 'n', value: BigDecimal(1e-9) },
+	{ name: 'units:pico', symbol: 'p', value: BigDecimal(1e-12) },
+	{ name: 'units:femto', symbol: 'f', value: BigDecimal(1e-15) },
+	{ name: 'units:atto', symbol: 'a', value: BigDecimal(1e-18) },
+	{ name: 'units:zepto', symbol: 'z', value: BigDecimal(1e-21) },
+	{ name: 'units:yocto', symbol: 'y', value: BigDecimal(1e-24) },
+	{ name: 'units:ronto', symbol: 'r', value: BigDecimal(1e-27) },
+	{ name: 'units:quecto', symbol: 'q', value: BigDecimal(1e-30) }
 ] as const satisfies readonly Prefix[];
 
 const d1 = BigDecimal(1);
 export const Units = makeUnits(
 	// Length units:
-	{ name: Root.AstronomicalUnit, symbol: 'AU', value: BigDecimal(149597870700), types: [UnitType.Length] },
-	{ name: Root.Feet, symbol: 'ft', value: BigDecimal(0.3048), types: [UnitType.Length] },
-	{ name: Root.Inch, symbol: 'in', value: BigDecimal(0.0254), types: [UnitType.Length] },
-	{ name: Root.LightSecond, symbol: 'ls', value: BigDecimal(299792458), types: [UnitType.Length] },
-	{ name: Root.LightYear, symbol: 'ly', value: BigDecimal(9460730472580800n), types: [UnitType.Length] },
-	{ name: Root.Meter, symbol: 'm', value: d1, types: [UnitType.Length], prefixes: true },
-	{ name: Root.Mile, symbol: 'mi', value: BigDecimal(1609.344), types: [UnitType.Length] },
-	{ name: Root.NauticalMile, symbol: 'nmi', value: BigDecimal(1852), types: [UnitType.Length] },
-	{ name: Root.Yard, symbol: 'yd', value: BigDecimal(0.9144), types: [UnitType.Length] },
-	{ name: Root.Parsec, symbol: 'pc', value: BigDecimal(30856775814671900n), types: [UnitType.Length] },
+	{ name: 'units:astronomicalUnit', symbol: 'AU', value: BigDecimal(149597870700), types: [UnitType.Length] },
+	{ name: 'units:feet', symbol: 'ft', value: BigDecimal(0.3048), types: [UnitType.Length] },
+	{ name: 'units:inch', symbol: 'in', value: BigDecimal(0.0254), types: [UnitType.Length] },
+	{ name: 'units:lightSecond', symbol: 'ls', value: BigDecimal(299792458), types: [UnitType.Length] },
+	{ name: 'units:lightYear', symbol: 'ly', value: BigDecimal(9460730472580800n), types: [UnitType.Length] },
+	{ name: 'units:meter', symbol: 'm', value: d1, types: [UnitType.Length], prefixes: true },
+	{ name: 'units:mile', symbol: 'mi', value: BigDecimal(1609.344), types: [UnitType.Length] },
+	{ name: 'units:nauticalMile', symbol: 'nmi', value: BigDecimal(1852), types: [UnitType.Length] },
+	{ name: 'units:yard', symbol: 'yd', value: BigDecimal(0.9144), types: [UnitType.Length] },
+	{ name: 'units:parsec', symbol: 'pc', value: BigDecimal(30856775814671900n), types: [UnitType.Length] },
 
 	// Mass units:
-	{ name: Root.ElectronVolt, symbol: 'eV', value: BigDecimal(1.602176634e-19), types: [UnitType.Mass, UnitType.ElectricCurrent] },
-	{ name: Root.Grain, symbol: 'gr', value: BigDecimal(6.479891e-5), types: [UnitType.Mass] },
-	{ name: Root.Gram, symbol: 'g', value: BigDecimal(0.001), types: [UnitType.Mass], prefixes: true },
-	{ name: Root.Ounce, symbol: 'oz', value: BigDecimal(0.028349523125), types: [UnitType.Mass] },
-	{ name: Root.Pound, symbol: 'lb', value: BigDecimal(0.45359237), types: [UnitType.Mass] },
-	{ name: Root.Quintal, symbol: 'q', value: BigDecimal(100), types: [UnitType.Mass] },
-	{ name: Root.Ton, symbol: 't', value: BigDecimal(1016.0469088), types: [UnitType.Mass] },
-	{ name: Root.Tonne, symbol: 't', value: BigDecimal(1000), types: [UnitType.Mass] },
+	{ name: 'units:electronVolt', symbol: 'eV', value: BigDecimal(1.602176634e-19), types: [UnitType.Mass, UnitType.ElectricCurrent] },
+	{ name: 'units:grain', symbol: 'gr', value: BigDecimal(6.479891e-5), types: [UnitType.Mass] },
+	{ name: 'units:gram', symbol: 'g', value: BigDecimal(0.001), types: [UnitType.Mass], prefixes: true },
+	{ name: 'units:ounce', symbol: 'oz', value: BigDecimal(0.028349523125), types: [UnitType.Mass] },
+	{ name: 'units:pound', symbol: 'lb', value: BigDecimal(0.45359237), types: [UnitType.Mass] },
+	{ name: 'units:quintal', symbol: 'q', value: BigDecimal(100), types: [UnitType.Mass] },
+	{ name: 'units:ton', symbol: 't', value: BigDecimal(1016.0469088), types: [UnitType.Mass] },
+	{ name: 'units:tonne', symbol: 't', value: BigDecimal(1000), types: [UnitType.Mass] },
 
 	// Time units:
-	{ name: Root.Century, symbol: 'century', value: BigDecimal(3155695200000), types: [UnitType.Time] },
-	{ name: Root.Day, symbol: 'd', value: BigDecimal(86400), types: [UnitType.Time] },
-	{ name: Root.Hour, symbol: 'h', value: BigDecimal(3600), types: [UnitType.Time] },
-	{ name: Root.Minute, symbol: 'min', value: BigDecimal(60), types: [UnitType.Time] },
-	{ name: Root.Second, symbol: 's', value: d1, types: [UnitType.Time] },
-	{ name: Root.Week, symbol: 'wk', value: BigDecimal(604800), types: [UnitType.Time] },
-	{ name: Root.Year, symbol: 'yr', value: BigDecimal(31556952000), types: [UnitType.Time] },
-	{ name: Root.Millennium, symbol: 'millennium', value: BigDecimal(31556952000000), types: [UnitType.Time] },
+	{ name: 'units:century', symbol: 'century', value: BigDecimal(3155695200000), types: [UnitType.Time] },
+	{ name: 'units:day', symbol: 'd', value: BigDecimal(86400), types: [UnitType.Time] },
+	{ name: 'units:hour', symbol: 'h', value: BigDecimal(3600), types: [UnitType.Time] },
+	{ name: 'units:minute', symbol: 'min', value: BigDecimal(60), types: [UnitType.Time] },
+	{ name: 'units:second', symbol: 's', value: d1, types: [UnitType.Time] },
+	{ name: 'units:week', symbol: 'wk', value: BigDecimal(604800), types: [UnitType.Time] },
+	{ name: 'units:year', symbol: 'yr', value: BigDecimal(31556952000), types: [UnitType.Time] },
+	{ name: 'units:millennium', symbol: 'millennium', value: BigDecimal(31556952000000), types: [UnitType.Time] },
 
 	// Temperature units:
 	{
-		name: Root.Celsius,
+		name: 'units:celsius',
 		symbol: TemperatureUnit.Celsius,
 		value: d1,
 		types: [UnitType.Temperature],
 		formulas: Formulas[TemperatureUnit.Celsius]
 	},
 	{
-		name: Root.Delisle,
+		name: 'units:delisle',
 		symbol: TemperatureUnit.Delisle,
 		value: d1,
 		types: [UnitType.Temperature],
 		formulas: Formulas[TemperatureUnit.Delisle]
 	},
 	{
-		name: Root.Fahrenheit,
+		name: 'units:fahrenheit',
 		symbol: TemperatureUnit.Fahrenheit,
 		value: d1,
 		types: [UnitType.Temperature],
 		formulas: Formulas[TemperatureUnit.Fahrenheit]
 	},
 	{
-		name: Root.GasMark,
+		name: 'units:gasMark',
 		symbol: TemperatureUnit.GasMark,
 		value: d1,
 		types: [UnitType.Temperature],
 		formulas: Formulas[TemperatureUnit.GasMark]
 	},
 	{
-		name: Root.Kelvin,
+		name: 'units:kelvin',
 		symbol: TemperatureUnit.Kelvin,
 		value: d1,
 		types: [UnitType.Temperature],
@@ -222,28 +219,28 @@ export const Units = makeUnits(
 		formulas: Formulas[TemperatureUnit.Kelvin]
 	},
 	{
-		name: Root.Newton,
+		name: 'units:newton',
 		symbol: TemperatureUnit.Newton,
 		value: d1,
 		types: [UnitType.Temperature],
 		formulas: Formulas[TemperatureUnit.Newton]
 	},
 	{
-		name: Root.Rankine,
+		name: 'units:rankine',
 		symbol: TemperatureUnit.Rankine,
 		value: d1,
 		types: [UnitType.Temperature],
 		formulas: Formulas[TemperatureUnit.Rankine]
 	},
 	{
-		name: Root.Reaumur,
+		name: 'units:reaumur',
 		symbol: TemperatureUnit.Reaumur,
 		value: d1,
 		types: [UnitType.Temperature],
 		formulas: Formulas[TemperatureUnit.Reaumur]
 	},
 	{
-		name: Root.Romer,
+		name: 'units:romer',
 		symbol: TemperatureUnit.Romer,
 		value: d1,
 		types: [UnitType.Temperature],
@@ -251,28 +248,28 @@ export const Units = makeUnits(
 	},
 
 	// Area units (length² units are not included here):
-	{ name: Root.Acre, symbol: 'ac', value: BigDecimal(4046.8564224), types: [UnitType.Area] },
-	{ name: Root.Are, symbol: 'a', value: BigDecimal(100), types: [UnitType.Area] },
-	{ name: Root.Barn, symbol: 'b', value: BigDecimal(1e-28), types: [UnitType.Area] },
-	{ name: Root.Hectare, symbol: 'ha', value: BigDecimal(10000), types: [UnitType.Area] },
+	{ name: 'units:acre', symbol: 'ac', value: BigDecimal(4046.8564224), types: [UnitType.Area] },
+	{ name: 'units:are', symbol: 'a', value: BigDecimal(100), types: [UnitType.Area] },
+	{ name: 'units:barn', symbol: 'b', value: BigDecimal(1e-28), types: [UnitType.Area] },
+	{ name: 'units:hectare', symbol: 'ha', value: BigDecimal(10000), types: [UnitType.Area] },
 
 	// Volume units (length³ units are not included here):
-	{ name: Root.Barrel, symbol: 'bbl', value: BigDecimal(119.240471196), types: [UnitType.Volume] },
-	{ name: Root.Bushel, symbol: 'bu', value: BigDecimal(36.36872), types: [UnitType.Volume] },
-	{ name: Root.Cord, symbol: 'cord', value: BigDecimal(3.624556363776), types: [UnitType.Volume] },
-	{ name: Root.Dram, symbol: 'fl dr', value: BigDecimal(0.0036966911953125), types: [UnitType.Volume] },
-	{ name: Root.FluidOunce, symbol: 'fl oz', value: BigDecimal(0.0295735295625), types: [UnitType.Volume] },
-	{ name: Root.GallonImperial, symbol: 'imp gal', value: BigDecimal(4.54609), types: [UnitType.Volume] },
-	{ name: Root.GallonUS, symbol: 'US gal', value: BigDecimal(3.785411784), types: [UnitType.Volume] },
-	{ name: Root.Gill, symbol: 'gi', value: BigDecimal(0.11829411825), types: [UnitType.Volume] },
-	{ name: Root.Hogshead, symbol: 'hhd', value: BigDecimal(238.480942392), types: [UnitType.Volume] },
-	{ name: Root.Liter, symbol: 'L', value: d1, types: [UnitType.Volume], prefixes: true },
-	{ name: Root.Minim, symbol: 'minim', value: BigDecimal(0.000061611519921875), types: [UnitType.Volume] },
-	{ name: Root.Peck, symbol: 'pk', value: BigDecimal(9.09218), types: [UnitType.Volume] },
-	{ name: Root.Pint, symbol: 'pt', value: BigDecimal(0.473176473), types: [UnitType.Volume] },
-	{ name: Root.Quart, symbol: 'qt', value: BigDecimal(0.946352946), types: [UnitType.Volume] },
-	{ name: Root.Tablespoon, symbol: 'tbsp', value: BigDecimal(0.0147867646875), types: [UnitType.Volume] },
-	{ name: Root.Teaspoon, symbol: 'tsp', value: BigDecimal(0.005919388020833333), types: [UnitType.Volume] }
+	{ name: 'units:barrel', symbol: 'bbl', value: BigDecimal(119.240471196), types: [UnitType.Volume] },
+	{ name: 'units:bushel', symbol: 'bu', value: BigDecimal(36.36872), types: [UnitType.Volume] },
+	{ name: 'units:cord', symbol: 'cord', value: BigDecimal(3.624556363776), types: [UnitType.Volume] },
+	{ name: 'units:dram', symbol: 'fl dr', value: BigDecimal(0.0036966911953125), types: [UnitType.Volume] },
+	{ name: 'units:fluidOunce', symbol: 'fl oz', value: BigDecimal(0.0295735295625), types: [UnitType.Volume] },
+	{ name: 'units:gallonImperial', symbol: 'imp gal', value: BigDecimal(4.54609), types: [UnitType.Volume] },
+	{ name: 'units:gallonUS', symbol: 'US gal', value: BigDecimal(3.785411784), types: [UnitType.Volume] },
+	{ name: 'units:gill', symbol: 'gi', value: BigDecimal(0.11829411825), types: [UnitType.Volume] },
+	{ name: 'units:hogshead', symbol: 'hhd', value: BigDecimal(238.480942392), types: [UnitType.Volume] },
+	{ name: 'units:liter', symbol: 'L', value: d1, types: [UnitType.Volume], prefixes: true },
+	{ name: 'units:minim', symbol: 'minim', value: BigDecimal(0.000061611519921875), types: [UnitType.Volume] },
+	{ name: 'units:peck', symbol: 'pk', value: BigDecimal(9.09218), types: [UnitType.Volume] },
+	{ name: 'units:pint', symbol: 'pt', value: BigDecimal(0.473176473), types: [UnitType.Volume] },
+	{ name: 'units:quart', symbol: 'qt', value: BigDecimal(0.946352946), types: [UnitType.Volume] },
+	{ name: 'units:tablespoon', symbol: 'tbsp', value: BigDecimal(0.0147867646875), types: [UnitType.Volume] },
+	{ name: 'units:teaspoon', symbol: 'tsp', value: BigDecimal(0.005919388020833333), types: [UnitType.Volume] }
 );
 
 function makeUnits(...units: readonly UnitOptions[]): ReadonlyCollection<string, Unit> {
@@ -306,7 +303,7 @@ function makeUnits(...units: readonly UnitOptions[]): ReadonlyCollection<string,
 					symbol: `${symbol}²`,
 					value: pow(unit.value, 2),
 					formulas: undefined,
-					prefixDimension: Root.Square,
+					prefixDimension: 'units:square',
 					types: [UnitType.Area]
 				})
 			);
@@ -319,7 +316,7 @@ function makeUnits(...units: readonly UnitOptions[]): ReadonlyCollection<string,
 					// Multiply by 1000 to shift the SI unit from m³ to L (1 liter = 1 dm³)
 					value: mul(pow(unit.value, 3), d1000),
 					formulas: undefined,
-					prefixDimension: Root.Cubic,
+					prefixDimension: 'units:cubic',
 					types: [UnitType.Volume]
 				})
 			);
@@ -349,10 +346,10 @@ export function sanitizeUnit(unit: string) {
 	return unit.replaceAll(/(º)|\^(\d+)/g, (_, degree, number) => (degree ? '°' : toSuperscript(number)));
 }
 
-export function renderUnit(t: TFunction, unit: Unit) {
-	let name = t(unit.name);
-	if (unit.prefixMultiplier) name = t(LanguageKeys.Units.PrefixUnit, { prefix: t(unit.prefixMultiplier), unit: name });
-	if (unit.prefixDimension) name = t(LanguageKeys.Units.PrefixDimension, { dimension: t(unit.prefixDimension), unit: name });
+export function renderUnit(t: LocaleTFunction, unit: Unit) {
+	let name: string = t(unit.name);
+	if (unit.prefixMultiplier) name = t('units:prefixUnit', { prefix: t(unit.prefixMultiplier), unit: name });
+	if (unit.prefixDimension) name = t('units:prefixDimension', { dimension: t(unit.prefixDimension), unit: name });
 	return name;
 }
 
