@@ -2,20 +2,17 @@ import { EmbedBuilder, userMention } from '@discordjs/builders';
 import type { Tag } from '@prisma/client';
 import { isNullish } from '@sapphire/utilities';
 import { Command, RegisterCommand, type AutocompleteInteractionArguments, type TransformedArguments } from '@skyra/http-framework';
-import { applyLocalizedBuilder, resolveKey, resolveUserKey } from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, getSupportedLanguageT, getSupportedUserLanguageT } from '@skyra/http-framework-i18n';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags, type APIAllowedMentions } from 'discord-api-types/v10';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
 import { getTag, makeTagChoices, searchTag } from '#lib/utilities/tags';
 
-const Root = LanguageKeys.Commands.Tag;
-
 @RegisterCommand((builder) =>
-	applyLocalizedBuilder(builder, Root.RootName, Root.RootDescription)
+	applyLocalizedBuilder(builder, 'commands/tag:name', 'commands/tag:description')
 		.setIntegrationTypes(ApplicationIntegrationType.GuildInstall)
 		.setContexts(InteractionContextType.Guild)
-		.addStringOption((builder) => applyLocalizedBuilder(builder, Root.OptionsName).setAutocomplete(true).setRequired(true))
-		.addBooleanOption((builder) => applyLocalizedBuilder(builder, Root.OptionsHide))
-		.addUserOption((builder) => applyLocalizedBuilder(builder, Root.OptionsTarget))
+		.addStringOption((builder) => applyLocalizedBuilder(builder, 'commands/tag:optionsName').setAutocomplete(true).setRequired(true))
+		.addBooleanOption((builder) => applyLocalizedBuilder(builder, 'commands/tag:optionsHide'))
+		.addUserOption((builder) => applyLocalizedBuilder(builder, 'commands/tag:optionsTarget'))
 )
 export class UserCommand extends Command {
 	public override async autocompleteRun(interaction: Command.AutocompleteInteraction, options: AutocompleteInteractionArguments<Options>) {
@@ -26,7 +23,7 @@ export class UserCommand extends Command {
 	public override async chatInputRun(interaction: Command.ChatInputInteraction, options: Options) {
 		const tag = await getTag(BigInt(interaction.guildId!), options.name);
 		if (isNullish(tag)) {
-			const content = resolveUserKey(interaction, Root.Unknown);
+			const content = getSupportedUserLanguageT(interaction)('commands/tag:unknown');
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -45,7 +42,7 @@ export class UserCommand extends Command {
 	private getContent(interaction: Command.ChatInputInteraction, options: Options, tag: Tag) {
 		const hide = options.hide ?? false;
 		if (options.target && !hide) {
-			const header = resolveKey(interaction, Root.Target, { user: userMention(options.target.user.id) });
+			const header = getSupportedLanguageT(interaction)('commands/tag:target', { user: userMention(options.target.user.id) });
 			return tag.embed ? header : `${header}\n${tag.content}`;
 		}
 

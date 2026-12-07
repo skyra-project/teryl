@@ -3,9 +3,8 @@ import type { ReminderSubscription } from '@prisma/client';
 import { AsyncQueue } from '@sapphire/async-queue';
 import { isNullish } from '@sapphire/utilities';
 import { InteractionHandler, type Interactions } from '@skyra/http-framework';
-import { resolveKey, resolveUserKey } from '@skyra/http-framework-i18n';
+import { getSupportedLanguageT, getSupportedUserLanguageT, type LocaleKey } from '@skyra/http-framework-i18n';
 import { MessageFlags, Routes, type APIActionRowComponent, type APIButtonComponentWithCustomId } from 'discord-api-types/v10';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
 
 export class UserHandler extends InteractionHandler {
 	private readonly queues = new Collection<bigint, AsyncQueue>();
@@ -16,26 +15,31 @@ export class UserHandler extends InteractionHandler {
 			select: { id: true, userId: true, subscriptions: true }
 		});
 		if (isNullish(reminder)) {
-			const content = resolveUserKey(interaction, LanguageKeys.InteractionHandlers.Reminders.InvalidId);
-			await interaction.reply({ content, flags: MessageFlags.Ephemeral });
+			const content = getSupportedUserLanguageT(interaction)('interaction-handlers/reminders:invalidId');
+			const result = await interaction.reply({ content, flags: MessageFlags.Ephemeral });
+			if (result.isErr()) return result;
 			return this.container.rest.delete(Routes.channelMessage(interaction.channel.id, interaction.message.id));
 		}
 
 		const { key, amount } = await this.getContentKey(interaction, reminder);
-		const content = resolveUserKey(interaction, key);
+		const content = getSupportedUserLanguageT(interaction)(key);
 		if (amount === null) return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 
-		const label = resolveKey(interaction, LanguageKeys.Commands.Reminders.Subscribe, { amount });
+		const label = getSupportedLanguageT(interaction)('commands/reminders:subscribe', { amount });
 		const row = interaction.message.components![0] as APIActionRowComponent<APIButtonComponentWithCustomId>;
 		const component = { ...row.components[0], label } satisfies APIButtonComponentWithCustomId;
-		await interaction.update({ components: [{ ...row, components: [component] }] });
+		const result = await interaction.update({ components: [{ ...row, components: [component] }] });
+		if (result.isErr()) return result;
 		return interaction.followup({ content, flags: MessageFlags.Ephemeral });
 	}
 
-	private async getContentKey(interaction: Interactions.MessageComponentButton, reminder: Reminder) {
+	private async getContentKey(
+		interaction: Interactions.MessageComponentButton,
+		reminder: Reminder
+	): Promise<{ key: LocaleKey; amount: number | null }> {
 		const userId = BigInt(interaction.user.id);
 		if (userId === reminder.userId) {
-			return { key: LanguageKeys.InteractionHandlers.Reminders.Owner, amount: null };
+			return { key: 'interaction-handlers/reminders:owner', amount: null };
 		}
 
 		const guildId = BigInt(interaction.guildId!);
@@ -48,16 +52,16 @@ export class UserHandler extends InteractionHandler {
 			const subscription = reminder.subscriptions.find((subscription) => subscription.userId === userId);
 			if (subscription) {
 				await this.container.prisma.reminderSubscription.delete({ where: { id: subscription.id } });
-				return { key: LanguageKeys.InteractionHandlers.Reminders.Unsubscribed, amount: amount - 1 };
+				return { key: 'interaction-handlers/reminders:unsubscribed', amount: amount - 1 };
 			}
 
 			// Reached limit
 			if (amount === 24) {
-				return { key: LanguageKeys.InteractionHandlers.Reminders.ReachedLimit, amount: null };
+				return { key: 'interaction-handlers/reminders:reachedLimit', amount: null };
 			}
 
 			await this.container.prisma.reminderSubscription.create({ data: { reminderId: reminder.id, userId } });
-			return { key: LanguageKeys.InteractionHandlers.Reminders.Subscribed, amount: amount + 1 };
+			return { key: 'interaction-handlers/reminders:subscribed', amount: amount + 1 };
 		} finally {
 			queue.shift();
 

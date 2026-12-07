@@ -1,37 +1,36 @@
 import { isNullish } from '@sapphire/utilities';
 import { Command, RegisterCommand, type AutocompleteInteractionArguments } from '@skyra/http-framework';
-import { applyLocalizedBuilder, getSupportedUserLanguageT, resolveUserKey } from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, getSupportedUserLanguageT } from '@skyra/http-framework-i18n';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
 import { BigDecimal } from '#lib/utilities/conversion/BigDecimal';
 import { Units, renderUnit, sanitizeUnit, searchUnits } from '#lib/utilities/conversion/units';
 
-const Root = LanguageKeys.Commands.Convert;
-
 @RegisterCommand((builder) =>
-	applyLocalizedBuilder(builder, Root.RootName, Root.RootDescription) //
+	applyLocalizedBuilder(builder, 'commands/convert:name', 'commands/convert:description') //
 		.setIntegrationTypes(ApplicationIntegrationType.GuildInstall, ApplicationIntegrationType.UserInstall)
 		.setContexts(InteractionContextType.Guild, InteractionContextType.BotDM, InteractionContextType.PrivateChannel)
-		.addNumberOption((builder) => applyLocalizedBuilder(builder, LanguageKeys.Commands.Convert.Amount).setRequired(true))
-		.addStringOption((builder) => applyLocalizedBuilder(builder, Root.From).setAutocomplete(true).setRequired(true).setMaxLength(100))
-		.addStringOption((builder) => applyLocalizedBuilder(builder, Root.To).setAutocomplete(true).setRequired(true).setMaxLength(100))
+		.addNumberOption((builder) => applyLocalizedBuilder(builder, 'commands/convert:amount').setRequired(true))
+		.addStringOption((builder) =>
+			applyLocalizedBuilder(builder, 'commands/convert:from').setAutocomplete(true).setRequired(true).setMaxLength(100)
+		)
+		.addStringOption((builder) => applyLocalizedBuilder(builder, 'commands/convert:to').setAutocomplete(true).setRequired(true).setMaxLength(100))
 )
 export class UserCommand extends Command {
 	public override chatInputRun(interaction: Command.ChatInputInteraction, options: Options) {
 		const from = Units.get(sanitizeUnit(options.from));
 		if (isNullish(from)) {
-			const content = resolveUserKey(interaction, Root.UnitNotSupported, { unit: options.from });
+			const content = getSupportedUserLanguageT(interaction)('commands/convert:unitNotSupported', { unit: options.from });
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
 		const to = Units.get(sanitizeUnit(options.to));
 		if (isNullish(to)) {
-			const content = resolveUserKey(interaction, Root.UnitNotSupported, { unit: options.to });
+			const content = getSupportedUserLanguageT(interaction)('commands/convert:unitNotSupported', { unit: options.to });
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
 		if (!from.types.some((type) => to.types.includes(type))) {
-			const content = resolveUserKey(interaction, Root.MismatchingTypes, { fromUnit: from.symbol, toUnit: to.symbol });
+			const content = getSupportedUserLanguageT(interaction)('commands/convert:mismatchingTypes', { fromUnit: from.symbol, toUnit: to.symbol });
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -40,7 +39,7 @@ export class UserCommand extends Command {
 		const toValue = Number(to.formulas.from(si));
 
 		const t = getSupportedUserLanguageT(interaction);
-		const content = resolveUserKey(interaction, Root.Result, {
+		const content = getSupportedUserLanguageT(interaction)('commands/convert:result', {
 			fromValue,
 			fromUnitSymbol: from.symbol,
 			fromUnitName: renderUnit(t, from),

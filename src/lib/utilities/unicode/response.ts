@@ -1,19 +1,16 @@
 import { bold, EmbedBuilder, inlineCode, italic } from '@discordjs/builders';
 import { chunk, isNullish } from '@sapphire/utilities';
-import type { TFunction, TypedT } from '@skyra/http-framework-i18n';
+import type { LocaleKey, LocaleTFunction } from '@skyra/http-framework-i18n';
 import { ComponentType, type APIEmbed, type APISelectMenuOption, type APIStringSelectComponent } from 'discord-api-types/v10';
 import { EmbedColors } from '#lib/common/constants';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
 import { makeActionRow } from '#lib/utilities/discord-utilities';
 import { BidirectionalCategory, Category, Class, getUnicode, type Unicode } from '#lib/utilities/unicode/backend';
 
-const Root = LanguageKeys.Commands.Unicode;
-
-export function getUnicodeInformationEmbeds(t: TFunction, characters: readonly string[]): APIEmbed[] {
+export function getUnicodeInformationEmbeds(t: LocaleTFunction, characters: readonly string[]): APIEmbed[] {
 	return characters.map((character) => getUnicodeInformationEmbed(t, character));
 }
 
-export function getUnicodeInformationEmbed(t: TFunction, character: string): APIEmbed {
+export function getUnicodeInformationEmbed(t: LocaleTFunction, character: string): APIEmbed {
 	const id = character.codePointAt(0)!;
 	const unicode = getUnicode(id);
 	const embed = new EmbedBuilder();
@@ -21,7 +18,7 @@ export function getUnicodeInformationEmbed(t: TFunction, character: string): API
 
 	if (isNullish(unicode)) {
 		embed.setColor(EmbedColors.Error);
-		lines.push(t(Root.UnknownCharacter));
+		lines.push(t('commands/unicode:unknownCharacter'));
 	} else {
 		embed.setColor(UnicodeCategoryColorMapper[unicode.category]);
 		addUnicodeInformationEmbedDescription(lines, t, unicode);
@@ -30,12 +27,12 @@ export function getUnicodeInformationEmbed(t: TFunction, character: string): API
 	return embed.setDescription(lines.join('\n')).toJSON();
 }
 
-export function getSelectMenuComponents(t: TFunction, characters: readonly string[]) {
+export function getSelectMenuComponents(t: LocaleTFunction, characters: readonly string[]) {
 	const component = getSelectMenuOptions(t, characters);
 	return [makeActionRow([component])];
 }
 
-export function getSelectMenuOptions(t: TFunction, characters: readonly string[]): APIStringSelectComponent {
+export function getSelectMenuOptions(t: LocaleTFunction, characters: readonly string[]): APIStringSelectComponent {
 	const pages = chunk(characters, 10);
 	const totalPages = pages.length;
 	return {
@@ -45,20 +42,20 @@ export function getSelectMenuOptions(t: TFunction, characters: readonly string[]
 	};
 }
 
-function getSelectMenuOption(t: TFunction, characters: readonly string[], pageIndex: number, totalPages: number): APISelectMenuOption {
+function getSelectMenuOption(t: LocaleTFunction, characters: readonly string[], pageIndex: number, totalPages: number): APISelectMenuOption {
 	const prefix = pageIndex === 0 ? '' : '…';
 	const suffix = pageIndex + 1 === totalPages ? '' : '…';
 	const string = characters.join('');
 	return {
 		default: pageIndex === 0,
-		label: t(Root.SelectMenuOptionLabel, { page: pageIndex + 1, characters: `${prefix}“${string}”${suffix}` }),
+		label: t('commands/unicode:selectMenuOptionLabel', { page: pageIndex + 1, characters: `${prefix}“${string}”${suffix}` }),
 		value: `${pageIndex}.${Buffer.from(string, 'utf8').toString('base64')}`
 	};
 }
 
-function addUnicodeInformationEmbedDescription(output: string[], t: TFunction, unicode: Unicode) {
+function addUnicodeInformationEmbedDescription(output: string[], t: LocaleTFunction, unicode: Unicode) {
 	output.push(
-		t(Root.InformationBasic, {
+		t('commands/unicode:informationBasic', {
 			name: unicode.unicodeName || unicode.name,
 			category: t(UnicodeCategoryKeyMapper[unicode.category]),
 			bidirectionalCategory: t(UnicodeBidirectionalCategoryKeyMapper[unicode.bidirectionalCategory]),
@@ -70,27 +67,27 @@ function addUnicodeInformationEmbedDescription(output: string[], t: TFunction, u
 	);
 
 	if (unicode.value) {
-		output.push(t(Root.InformationValue, { value: unicode.value }));
+		output.push(t('commands/unicode:informationValue', { value: unicode.value }));
 	}
 
 	if (unicode.mirrored) {
-		output.push(t(Root.InformationMirrored));
+		output.push(t('commands/unicode:informationMirrored'));
 	}
 
 	if (unicode.mapping.base) {
-		output.push(t(Root.InformationMappingBase, { value: parseMapping(unicode.mapping.base) }));
+		output.push(t('commands/unicode:informationMappingBase', { value: parseMapping(unicode.mapping.base) }));
 	}
 
 	if (unicode.mapping.lowercase) {
-		output.push(t(Root.InformationMappingLowercase, { value: parseMapping(unicode.mapping.lowercase) }));
+		output.push(t('commands/unicode:informationMappingLowercase', { value: parseMapping(unicode.mapping.lowercase) }));
 	}
 
 	if (unicode.mapping.uppercase) {
-		output.push(t(Root.InformationMappingUppercase, { value: parseMapping(unicode.mapping.uppercase) }));
+		output.push(t('commands/unicode:informationMappingUppercase', { value: parseMapping(unicode.mapping.uppercase) }));
 	}
 
 	if (unicode.comment) {
-		output.push(t(Root.InformationComment, { value: unicode.comment }));
+		output.push(t('commands/unicode:informationComment', { value: unicode.comment }));
 	}
 }
 
@@ -134,82 +131,82 @@ export const UnicodeCategoryColorMapper = {
 } satisfies Record<Category, number>;
 
 export const UnicodeCategoryKeyMapper = {
-	[Category.Control]: Root.CategoryControl,
-	[Category.Format]: Root.CategoryFormat,
-	[Category.PrivateUse]: Root.CategoryPrivateUse,
-	[Category.Surrogate]: Root.CategorySurrogate,
-	[Category.LowercaseLetter]: Root.CategoryLowercaseLetter,
-	[Category.ModifierLetter]: Root.CategoryModifierLetter,
-	[Category.OtherLetter]: Root.CategoryOtherLetter,
-	[Category.TitlecaseLetter]: Root.CategoryTitlecaseLetter,
-	[Category.UppercaseLetter]: Root.CategoryUppercaseLetter,
-	[Category.SpacingMark]: Root.CategorySpacingMark,
-	[Category.EnclosingMark]: Root.CategoryEnclosingMark,
-	[Category.NonspacingMark]: Root.CategoryNonspacingMark,
-	[Category.DecimalNumber]: Root.CategoryDecimalNumber,
-	[Category.LetterNumber]: Root.CategoryLetterNumber,
-	[Category.OtherNumber]: Root.CategoryOtherNumber,
-	[Category.ConnectorPunctuation]: Root.CategoryConnectorPunctuation,
-	[Category.DashPunctuation]: Root.CategoryDashPunctuation,
-	[Category.ClosePunctuation]: Root.CategoryClosePunctuation,
-	[Category.FinalPunctuation]: Root.CategoryFinalPunctuation,
-	[Category.InitialPunctuation]: Root.CategoryInitialPunctuation,
-	[Category.OtherPunctuation]: Root.CategoryOtherPunctuation,
-	[Category.OpenPunctuation]: Root.CategoryOpenPunctuation,
-	[Category.CurrencySymbol]: Root.CategoryCurrencySymbol,
-	[Category.ModifierSymbol]: Root.CategoryModifierSymbol,
-	[Category.MathSymbol]: Root.CategoryMathSymbol,
-	[Category.OtherSymbol]: Root.CategoryOtherSymbol,
-	[Category.LineSeparator]: Root.CategoryLineSeparator,
-	[Category.ParagraphSeparator]: Root.CategoryParagraphSeparator,
-	[Category.SpaceSeparator]: Root.CategorySpaceSeparator
-} satisfies Record<Category, TypedT>;
+	[Category.Control]: 'commands/unicode:categoryControl',
+	[Category.Format]: 'commands/unicode:categoryFormat',
+	[Category.PrivateUse]: 'commands/unicode:categoryPrivateUse',
+	[Category.Surrogate]: 'commands/unicode:categorySurrogate',
+	[Category.LowercaseLetter]: 'commands/unicode:categoryLowercaseLetter',
+	[Category.ModifierLetter]: 'commands/unicode:categoryModifierLetter',
+	[Category.OtherLetter]: 'commands/unicode:categoryOtherLetter',
+	[Category.TitlecaseLetter]: 'commands/unicode:categoryTitlecaseLetter',
+	[Category.UppercaseLetter]: 'commands/unicode:categoryUppercaseLetter',
+	[Category.SpacingMark]: 'commands/unicode:categorySpacingMark',
+	[Category.EnclosingMark]: 'commands/unicode:categoryEnclosingMark',
+	[Category.NonspacingMark]: 'commands/unicode:categoryNonspacingMark',
+	[Category.DecimalNumber]: 'commands/unicode:categoryDecimalNumber',
+	[Category.LetterNumber]: 'commands/unicode:categoryLetterNumber',
+	[Category.OtherNumber]: 'commands/unicode:categoryOtherNumber',
+	[Category.ConnectorPunctuation]: 'commands/unicode:categoryConnectorPunctuation',
+	[Category.DashPunctuation]: 'commands/unicode:categoryDashPunctuation',
+	[Category.ClosePunctuation]: 'commands/unicode:categoryClosePunctuation',
+	[Category.FinalPunctuation]: 'commands/unicode:categoryFinalPunctuation',
+	[Category.InitialPunctuation]: 'commands/unicode:categoryInitialPunctuation',
+	[Category.OtherPunctuation]: 'commands/unicode:categoryOtherPunctuation',
+	[Category.OpenPunctuation]: 'commands/unicode:categoryOpenPunctuation',
+	[Category.CurrencySymbol]: 'commands/unicode:categoryCurrencySymbol',
+	[Category.ModifierSymbol]: 'commands/unicode:categoryModifierSymbol',
+	[Category.MathSymbol]: 'commands/unicode:categoryMathSymbol',
+	[Category.OtherSymbol]: 'commands/unicode:categoryOtherSymbol',
+	[Category.LineSeparator]: 'commands/unicode:categoryLineSeparator',
+	[Category.ParagraphSeparator]: 'commands/unicode:categoryParagraphSeparator',
+	[Category.SpaceSeparator]: 'commands/unicode:categorySpaceSeparator'
+} satisfies Record<Category, LocaleKey>;
 
 export const UnicodeBidirectionalCategoryKeyMapper = {
-	[BidirectionalCategory.ArabicLetter]: Root.CategoryBidirectionalArabicLetter,
-	[BidirectionalCategory.ArabicNumber]: Root.CategoryBidirectionalArabicNumber,
-	[BidirectionalCategory.ParagraphSeparator]: Root.CategoryBidirectionalParagraphSeparator,
-	[BidirectionalCategory.BoundaryNeutral]: Root.CategoryBidirectionalBoundaryNeutral,
-	[BidirectionalCategory.CommonSeparator]: Root.CategoryBidirectionalCommonSeparator,
-	[BidirectionalCategory.EuropeanNumber]: Root.CategoryBidirectionalEuropeanNumber,
-	[BidirectionalCategory.EuropeanSeparator]: Root.CategoryBidirectionalEuropeanSeparator,
-	[BidirectionalCategory.EuropeanTerminator]: Root.CategoryBidirectionalEuropeanTerminator,
-	[BidirectionalCategory.FirstStrongIsolate]: Root.CategoryBidirectionalFirstStrongIsolate,
-	[BidirectionalCategory.LeftToRight]: Root.CategoryBidirectionalLeftToRight,
-	[BidirectionalCategory.LeftToRightEmbedding]: Root.CategoryBidirectionalLeftToRightEmbedding,
-	[BidirectionalCategory.LeftToRightIsolate]: Root.CategoryBidirectionalLeftToRightIsolate,
-	[BidirectionalCategory.LeftToRightOverride]: Root.CategoryBidirectionalLeftToRightOverride,
-	[BidirectionalCategory.NonSpacingMark]: Root.CategoryBidirectionalNonSpacingMark,
-	[BidirectionalCategory.OtherNeutral]: Root.CategoryBidirectionalOtherNeutral,
-	[BidirectionalCategory.PopDirectionalFormat]: Root.CategoryBidirectionalPopDirectionalFormat,
-	[BidirectionalCategory.PopDirectionalIsolate]: Root.CategoryBidirectionalPopDirectionalIsolate,
-	[BidirectionalCategory.RightToLeft]: Root.CategoryBidirectionalRightToLeft,
-	[BidirectionalCategory.RightToLeftEmbedding]: Root.CategoryBidirectionalRightToLeftEmbedding,
-	[BidirectionalCategory.RightToLeftIsolate]: Root.CategoryBidirectionalRightToLeftIsolate,
-	[BidirectionalCategory.RightToLeftOverride]: Root.CategoryBidirectionalRightToLeftOverride,
-	[BidirectionalCategory.SegmentSeparator]: Root.CategoryBidirectionalSegmentSeparator,
-	[BidirectionalCategory.WhiteSpace]: Root.CategoryBidirectionalWhiteSpace
-} satisfies Record<BidirectionalCategory, TypedT>;
+	[BidirectionalCategory.ArabicLetter]: 'commands/unicode:categoryBidirectionalArabicLetter',
+	[BidirectionalCategory.ArabicNumber]: 'commands/unicode:categoryBidirectionalArabicNumber',
+	[BidirectionalCategory.ParagraphSeparator]: 'commands/unicode:categoryBidirectionalParagraphSeparator',
+	[BidirectionalCategory.BoundaryNeutral]: 'commands/unicode:categoryBidirectionalBoundaryNeutral',
+	[BidirectionalCategory.CommonSeparator]: 'commands/unicode:categoryBidirectionalCommonSeparator',
+	[BidirectionalCategory.EuropeanNumber]: 'commands/unicode:categoryBidirectionalEuropeanNumber',
+	[BidirectionalCategory.EuropeanSeparator]: 'commands/unicode:categoryBidirectionalEuropeanSeparator',
+	[BidirectionalCategory.EuropeanTerminator]: 'commands/unicode:categoryBidirectionalEuropeanTerminator',
+	[BidirectionalCategory.FirstStrongIsolate]: 'commands/unicode:categoryBidirectionalFirstStrongIsolate',
+	[BidirectionalCategory.LeftToRight]: 'commands/unicode:categoryBidirectionalLeftToRight',
+	[BidirectionalCategory.LeftToRightEmbedding]: 'commands/unicode:categoryBidirectionalLeftToRightEmbedding',
+	[BidirectionalCategory.LeftToRightIsolate]: 'commands/unicode:categoryBidirectionalLeftToRightIsolate',
+	[BidirectionalCategory.LeftToRightOverride]: 'commands/unicode:categoryBidirectionalLeftToRightOverride',
+	[BidirectionalCategory.NonSpacingMark]: 'commands/unicode:categoryBidirectionalNonSpacingMark',
+	[BidirectionalCategory.OtherNeutral]: 'commands/unicode:categoryBidirectionalOtherNeutral',
+	[BidirectionalCategory.PopDirectionalFormat]: 'commands/unicode:categoryBidirectionalPopDirectionalFormat',
+	[BidirectionalCategory.PopDirectionalIsolate]: 'commands/unicode:categoryBidirectionalPopDirectionalIsolate',
+	[BidirectionalCategory.RightToLeft]: 'commands/unicode:categoryBidirectionalRightToLeft',
+	[BidirectionalCategory.RightToLeftEmbedding]: 'commands/unicode:categoryBidirectionalRightToLeftEmbedding',
+	[BidirectionalCategory.RightToLeftIsolate]: 'commands/unicode:categoryBidirectionalRightToLeftIsolate',
+	[BidirectionalCategory.RightToLeftOverride]: 'commands/unicode:categoryBidirectionalRightToLeftOverride',
+	[BidirectionalCategory.SegmentSeparator]: 'commands/unicode:categoryBidirectionalSegmentSeparator',
+	[BidirectionalCategory.WhiteSpace]: 'commands/unicode:categoryBidirectionalWhiteSpace'
+} satisfies Record<BidirectionalCategory, LocaleKey>;
 
 export const UnicodeClassKeyMapper = {
-	[Class.NotReordered]: Root.ClassNotReordered,
-	[Class.Overlay]: Root.ClassOverlay,
-	[Class.Unnamed]: Root.ClassUnnamed,
-	[Class.Nukta]: Root.ClassNukta,
-	[Class.KanaVoicing]: Root.ClassKanaVoicing,
-	[Class.Virama]: Root.ClassVirama,
-	[Class.AttachedBelow]: Root.ClassAttachedBelow,
-	[Class.AttachedAbove]: Root.ClassAttachedAbove,
-	[Class.AttachedAboveRight]: Root.ClassAttachedAboveRight,
-	[Class.BelowLeft]: Root.ClassBelowLeft,
-	[Class.Below]: Root.ClassBelow,
-	[Class.BelowRight]: Root.ClassBelowRight,
-	[Class.Left]: Root.ClassLeft,
-	[Class.Right]: Root.ClassRight,
-	[Class.AboveLeft]: Root.ClassAboveLeft,
-	[Class.Above]: Root.ClassAbove,
-	[Class.AboveRight]: Root.ClassAboveRight,
-	[Class.DoubleBelow]: Root.ClassDoubleBelow,
-	[Class.DoubleAbove]: Root.ClassDoubleAbove,
-	[Class.IotaSubscript]: Root.ClassIotaSubscript
-};
+	[Class.NotReordered]: 'commands/unicode:classNotReordered',
+	[Class.Overlay]: 'commands/unicode:classOverlay',
+	[Class.Unnamed]: 'commands/unicode:classUnnamed',
+	[Class.Nukta]: 'commands/unicode:classNukta',
+	[Class.KanaVoicing]: 'commands/unicode:classKanaVoicing',
+	[Class.Virama]: 'commands/unicode:classVirama',
+	[Class.AttachedBelow]: 'commands/unicode:classAttachedBelow',
+	[Class.AttachedAbove]: 'commands/unicode:classAttachedAbove',
+	[Class.AttachedAboveRight]: 'commands/unicode:classAttachedAboveRight',
+	[Class.BelowLeft]: 'commands/unicode:classBelowLeft',
+	[Class.Below]: 'commands/unicode:classBelow',
+	[Class.BelowRight]: 'commands/unicode:classBelowRight',
+	[Class.Left]: 'commands/unicode:classLeft',
+	[Class.Right]: 'commands/unicode:classRight',
+	[Class.AboveLeft]: 'commands/unicode:classAboveLeft',
+	[Class.Above]: 'commands/unicode:classAbove',
+	[Class.AboveRight]: 'commands/unicode:classAboveRight',
+	[Class.DoubleBelow]: 'commands/unicode:classDoubleBelow',
+	[Class.DoubleAbove]: 'commands/unicode:classDoubleAbove',
+	[Class.IotaSubscript]: 'commands/unicode:classIotaSubscript'
+} satisfies Partial<Record<Class, LocaleKey>>;
