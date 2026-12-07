@@ -1,8 +1,8 @@
-import { cut } from '#lib/common/strings';
 import type { Tag, TagAlias } from '@prisma/client';
 import { isNullishOrEmpty } from '@sapphire/utilities';
 import { container } from '@skyra/http-framework';
 import type { APIApplicationCommandOptionChoice } from 'discord-api-types/v10';
+import { cut } from '#lib/common/strings';
 
 const tagNameRegExp = /^[a-z0-9_\-]+$/;
 export function sanitizeTagName(name: string) {

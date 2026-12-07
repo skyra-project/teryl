@@ -1,6 +1,6 @@
-import type { BaseScheduler } from '#lib/schedules/BaseScheduler';
 import type { Awaitable } from '@sapphire/utilities';
 import { Piece } from '@skyra/http-framework';
+import type { BaseScheduler } from '#lib/schedules/BaseScheduler';
 
 export abstract class ScheduleHandler<T extends BaseScheduler.Value = BaseScheduler.Value> extends Piece {
 	public abstract run(data: BaseScheduler.AddId<T>): Awaitable<ScheduleHandler.Result>;

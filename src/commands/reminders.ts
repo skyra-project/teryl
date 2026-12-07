@@ -1,10 +1,3 @@
-import { BrandingColors, Emojis } from '#lib/common/constants';
-import { escapeCodeBlock, escapeInlineCode } from '#lib/common/escape';
-import { cut } from '#lib/common/strings';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
-import type { ReminderScheduler } from '#lib/schedules/ReminderScheduler';
-import { makeButtonRow } from '#lib/utilities/components';
-import { DateParser } from '#lib/utilities/DateParser';
 import {
 	ButtonBuilder,
 	codeBlock,
@@ -38,6 +31,13 @@ import {
 	type RESTPatchAPIChannelMessageJSONBody
 } from 'discord-api-types/v10';
 import { DateTime, Duration } from 'luxon';
+import { BrandingColors, Emojis } from '#lib/common/constants';
+import { escapeCodeBlock, escapeInlineCode } from '#lib/common/escape';
+import { cut } from '#lib/common/strings';
+import { LanguageKeys } from '#lib/i18n/LanguageKeys';
+import type { ReminderScheduler } from '#lib/schedules/ReminderScheduler';
+import { DateParser } from '#lib/utilities/DateParser';
+import { makeButtonRow } from '#lib/utilities/components';
 
 const Root = LanguageKeys.Commands.Reminders;
 

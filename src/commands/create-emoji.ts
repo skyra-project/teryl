@@ -1,14 +1,3 @@
-import { bitHas } from '#lib/common/bits';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
-import {
-	EmojiSource,
-	getDiscordEmojiData,
-	getDiscordEmojiUrl,
-	getEmojiId,
-	getEmojiUrl,
-	getSanitizedEmojiName,
-	type DiscordEmoji
-} from '#lib/utilities/emoji';
 import { DiscordAPIError, HTTPError } from '@discordjs/rest';
 import { Transformer } from '@napi-rs/image';
 import { Result, err, ok } from '@sapphire/result';
@@ -28,6 +17,17 @@ import {
 	type RESTPostAPIGuildEmojiResult,
 	type Snowflake
 } from 'discord-api-types/v10';
+import { bitHas } from '#lib/common/bits';
+import { LanguageKeys } from '#lib/i18n/LanguageKeys';
+import {
+	EmojiSource,
+	getDiscordEmojiData,
+	getDiscordEmojiUrl,
+	getEmojiId,
+	getEmojiUrl,
+	getSanitizedEmojiName,
+	type DiscordEmoji
+} from '#lib/utilities/emoji';
 
 const Root = LanguageKeys.Commands.CreateEmoji;
 const EmojiRoot = LanguageKeys.Commands.Emoji;
