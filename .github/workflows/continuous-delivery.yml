@@ -11,6 +11,7 @@ on:
       - 'Dockerfile'
       - '.github/workflows/continuous-delivery.yml'
       - 'package.json'
+      - 'yarn.lock'
 
 jobs:
   PublishTeryl:
@@ -37,7 +38,9 @@ jobs:
           target: runner
           cache-from: type=gha
           cache-to: type=gha,mode=max
-          tags: ghcr.io/skyra-project/teryl:latest
+          tags: |
+            ghcr.io/skyra-project/teryl:latest
+            ghcr.io/skyra-project/teryl:${{ github.sha }}
       - name: Build and push Teryl migrate Docker image
         uses: docker/build-push-action@v6.9.0
         with:
