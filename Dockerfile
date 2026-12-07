@@ -11,7 +11,7 @@ ENV CI=true
 ENV LOG_LEVEL=info
 ENV FORCE_COLOR=true
 
-RUN apk add --no-cache dumb-init
+RUN apk add --no-cache dumb-init openssl
 
 COPY --chown=node:node yarn.lock .
 COPY --chown=node:node package.json .
@@ -35,6 +35,16 @@ COPY --chown=node:node src/ src/
 RUN yarn install --immutable \
  && yarn run prisma:generate \
  && yarn run build
+
+# ================ #
+#  Migrate Stage   #
+# ================ #
+
+FROM builder AS migrate
+
+USER node
+
+CMD [ "yarn", "prisma", "migrate", "deploy" ]
 
 # ================ #
 #   Runner Stage   #
