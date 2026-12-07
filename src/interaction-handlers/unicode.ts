@@ -1,8 +1,8 @@
-import { getUnicodeInformationEmbeds } from '#lib/unicode';
-import { displaySelectMenuIndex, makeActionRow } from '#lib/utilities/discord-utilities';
 import { InteractionHandler, type Interactions } from '@skyra/http-framework';
 import { getSupportedLanguageT } from '@skyra/http-framework-i18n';
 import type { APIActionRowComponent, APIStringSelectComponent } from 'discord-api-types/v10';
+import { getUnicodeInformationEmbeds } from '#lib/unicode';
+import { displaySelectMenuIndex, makeActionRow } from '#lib/utilities/discord-utilities';
 
 export class UserHandler extends InteractionHandler {
 	public async run(interaction: Interactions.MessageComponentStringSelect) {

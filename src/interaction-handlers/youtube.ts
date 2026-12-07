@@ -1,7 +1,7 @@
-import { getLinkFromSelectMenu } from '#lib/utilities/youtube';
 import { InteractionHandler, type Interactions } from '@skyra/http-framework';
 import type { Snowflake } from 'discord-api-types/globals';
 import { MessageFlags, type APIActionRowComponent, type APIStringSelectComponent } from 'discord-api-types/v10';
+import { getLinkFromSelectMenu } from '#lib/utilities/youtube';
 
 export class UserHandler extends InteractionHandler {
 	public async run(interaction: Interaction, [id]: [Snowflake]) {

@@ -1,7 +1,7 @@
-import { BaseScheduler } from '#lib/schedules/BaseScheduler';
 import type { Reminder, ReminderMetadata, ReminderSubscription } from '@prisma/client';
 import { Result } from '@sapphire/result';
 import { container } from '@skyra/http-framework';
+import { BaseScheduler } from '#lib/schedules/BaseScheduler';
 
 export class ReminderScheduler extends BaseScheduler<ReminderScheduler.Data> {
 	public override readonly name = 'reminders';

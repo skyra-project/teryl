@@ -1,10 +1,10 @@
+import { Collection, type ReadonlyCollection } from '@discordjs/collection';
+import { getT, loadedLocales, type TFunction, type TypedT } from '@skyra/http-framework-i18n';
+import type { LocaleString } from 'discord-api-types/v10';
 import { LanguageKeys } from '#lib/i18n/LanguageKeys';
 import { BigDecimal, div, eq, mul, pow, type Decimal } from '#lib/utilities/conversion/BigDecimal';
 import { toSuperscript } from '#lib/utilities/conversion/superscript';
 import { Formulas, TemperatureUnit } from '#lib/utilities/conversion/temperature';
-import { Collection, type ReadonlyCollection } from '@discordjs/collection';
-import { getT, loadedLocales, type TFunction, type TypedT } from '@skyra/http-framework-i18n';
-import type { LocaleString } from 'discord-api-types/v10';
 
 export interface Formula {
 	readonly from: (si: Decimal) => Decimal;

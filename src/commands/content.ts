@@ -1,10 +1,10 @@
-import { escapeCodeBlock } from '#lib/common/escape';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
 import { codeBlock } from '@discordjs/builders';
 import type { RawFile } from '@discordjs/rest';
 import { Command, RegisterMessageCommand, RegisterUserCommand, type TransformedArguments } from '@skyra/http-framework';
 import { applyNameLocalizedBuilder } from '@skyra/http-framework-i18n';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
+import { escapeCodeBlock } from '#lib/common/escape';
+import { LanguageKeys } from '#lib/i18n/LanguageKeys';
 
 export class UserCommand extends Command {
 	@RegisterMessageCommand((builder) =>

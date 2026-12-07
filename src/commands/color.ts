@@ -1,6 +1,3 @@
-import { clamp256, round2, round6 } from '#lib/common/numbers';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
-import type { TheColorApiResult } from '#lib/types/thecolorapi';
 import { EmbedBuilder, inlineCode } from '@discordjs/builders';
 import { Time } from '@sapphire/duration';
 import { isNullish } from '@sapphire/utilities';
@@ -9,6 +6,9 @@ import { applyLocalizedBuilder, resolveUserKey } from '@skyra/http-framework-i18
 import { Json, safeTimedFetch } from '@skyra/safe-fetch';
 import { formatHex, formatHex8, hsl, oklch, p3, parse, rgb, type Color } from 'culori';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
+import { clamp256, round2, round6 } from '#lib/common/numbers';
+import { LanguageKeys } from '#lib/i18n/LanguageKeys';
+import type { TheColorApiResult } from '#lib/types/thecolorapi';
 
 const Root = LanguageKeys.Commands.Color;
 

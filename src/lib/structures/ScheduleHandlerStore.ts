@@ -1,7 +1,7 @@
-import type { BaseScheduler } from '#lib/schedules/BaseScheduler';
-import { ScheduleHandler } from '#lib/structures/ScheduleHandler';
 import { isNullish } from '@sapphire/utilities';
 import { Store } from '@skyra/http-framework';
+import type { BaseScheduler } from '#lib/schedules/BaseScheduler';
+import { ScheduleHandler } from '#lib/structures/ScheduleHandler';
 
 export class ScheduleHandlerStore extends Store<ScheduleHandler> {
 	public constructor() {

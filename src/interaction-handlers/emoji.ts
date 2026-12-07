@@ -1,9 +1,9 @@
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
-import { getDiscordEmojiUrl, type DiscordEmoji } from '#lib/utilities/emoji';
 import { EmbedBuilder } from '@discordjs/builders';
 import { InteractionHandler, type Interactions } from '@skyra/http-framework';
 import { resolveUserKey } from '@skyra/http-framework-i18n';
 import type { APIActionRowComponent, APIStringSelectComponent } from 'discord-api-types/v10';
+import { LanguageKeys } from '#lib/i18n/LanguageKeys';
+import { getDiscordEmojiUrl, type DiscordEmoji } from '#lib/utilities/emoji';
 
 export class UserHandler extends InteractionHandler {
 	public async run(interaction: Interactions.MessageComponentStringSelect) {
