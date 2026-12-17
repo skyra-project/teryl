@@ -18,7 +18,7 @@
 		"dev": "yarn build && yarn start",
 		"watch": "tsc -b src -w",
 		"prisma:generate": "yarn prisma generate",
-		"build:types": "node node_modules/@skyra/i18next-type-generator/dist/cli.mjs --quiet --format oxfmt src/locales/en-US src/lib/types/i18next.d.ts",
+		"build:types": "node node_modules/@skyra/i18next-type-generator/dist/cli.mjs --format oxfmt --quiet src/locales/en-US src/lib/types/i18next.d.ts",
 		"clean": "rimraf dist/",
 		"start": "node --enable-source-maps dist/main.js",
 		"test": "vitest run",
