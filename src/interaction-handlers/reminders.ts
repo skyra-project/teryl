@@ -3,7 +3,7 @@ import type { ReminderSubscription } from '@prisma/client';
 import { AsyncQueue } from '@sapphire/async-queue';
 import { isNullish } from '@sapphire/utilities';
 import { InteractionHandler, type Interactions } from '@skyra/http-framework';
-import { getSupportedLanguageT, getSupportedUserLanguageT, type LocaleKey } from '@skyra/http-framework-i18n';
+import { resolveT, resolveUserT, type LocaleKey } from '@skyra/http-framework-i18n';
 import { MessageFlags, Routes, type APIActionRowComponent, type APIButtonComponentWithCustomId } from 'discord-api-types/v10';
 
 export class UserHandler extends InteractionHandler {
@@ -15,17 +15,17 @@ export class UserHandler extends InteractionHandler {
 			select: { id: true, userId: true, subscriptions: true }
 		});
 		if (isNullish(reminder)) {
-			const content = getSupportedUserLanguageT(interaction)('interaction-handlers/reminders:invalidId');
+			const content = resolveUserT(interaction)('interaction-handlers/reminders:invalidId');
 			const result = await interaction.reply({ content, flags: MessageFlags.Ephemeral });
 			if (result.isErr()) return result;
 			return this.container.rest.delete(Routes.channelMessage(interaction.channel.id, interaction.message.id));
 		}
 
 		const { key, amount } = await this.getContentKey(interaction, reminder);
-		const content = getSupportedUserLanguageT(interaction)(key);
+		const content = resolveUserT(interaction)(key);
 		if (amount === null) return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 
-		const label = getSupportedLanguageT(interaction)('commands/reminders:subscribe', { amount });
+		const label = resolveT(interaction)('commands/reminders:subscribe', { amount });
 		const row = interaction.message.components![0] as APIActionRowComponent<APIButtonComponentWithCustomId>;
 		const component = { ...row.components[0], label } satisfies APIButtonComponentWithCustomId;
 		const result = await interaction.update({ components: [{ ...row, components: [component] }] });

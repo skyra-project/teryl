@@ -2,7 +2,7 @@ import { ActionRowBuilder, SlashCommandBooleanOption, SlashCommandStringOption, 
 import { Result, err, ok } from '@sapphire/result';
 import { isNullish, isNullishOrEmpty } from '@sapphire/utilities';
 import { Command, RegisterCommand, RegisterSubcommand, type AutocompleteInteractionArguments } from '@skyra/http-framework';
-import { applyLocalizedBuilder, getSupportedUserLanguageT, type LocaleTFunction } from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, resolveUserT, type LocaleTFunction } from '@skyra/http-framework-i18n';
 import { isAbortError } from '@skyra/safe-fetch';
 import { rgb } from 'culori';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags, PermissionFlagsBits, TextInputStyle } from 'discord-api-types/v10';
@@ -67,7 +67,7 @@ export class UserCommand extends Command {
 		const embed = options.embed ?? !isNullishOrEmpty(options['embed-color']);
 		const embedColor = embedColorResult.unwrap();
 		if (isNullishOrEmpty(options.content)) {
-			const t = getSupportedUserLanguageT(interaction);
+			const t = resolveUserT(interaction);
 			const row = new ActionRowBuilder<TextInputBuilder>().addComponents(
 				new TextInputBuilder()
 					.setCustomId('content')
@@ -102,7 +102,7 @@ export class UserCommand extends Command {
 
 		const result = await Result.fromAsync(this.container.prisma.tag.delete({ where: { id: existing.id } }));
 		const content = result.match({
-			ok: (tag) => getSupportedUserLanguageT(interaction)('commands/manage-tag:removeSuccess', { value: inlineCode(tag.name) }),
+			ok: (tag) => resolveUserT(interaction)('commands/manage-tag:removeSuccess', { value: inlineCode(tag.name) }),
 			err: () => 'commands/manage-tag:unknown'
 		});
 		return interaction.reply({ content, flags: MessageFlags.Ephemeral });
@@ -148,7 +148,7 @@ export class UserCommand extends Command {
 		const embed = options.embed ?? existing.embed;
 		const embedColor = embedColorResult.unwrap();
 		if (isNullishOrEmpty(options.content)) {
-			const t = getSupportedUserLanguageT(interaction);
+			const t = resolveUserT(interaction);
 			const row = new ActionRowBuilder<TextInputBuilder>().addComponents(
 				new TextInputBuilder()
 					.setCustomId('content')
@@ -196,10 +196,10 @@ export class UserCommand extends Command {
 		if (!isNullish(aliasEntry)) {
 			const result = await Result.fromAsync(this.container.prisma.tagAlias.delete({ where: { id: aliasEntry.id } }));
 			const content = result.match({
-				ok: () => getSupportedUserLanguageT(interaction)('commands/manage-tag:aliasRemoveSuccess', { value: inlineCode(alias) }),
+				ok: () => resolveUserT(interaction)('commands/manage-tag:aliasRemoveSuccess', { value: inlineCode(alias) }),
 				err: (error) => {
 					this.container.logger.error('[TAG]', error);
-					return getSupportedUserLanguageT(interaction)('commands/manage-tag:aliasRemoveFailed', { value: inlineCode(alias) });
+					return resolveUserT(interaction)('commands/manage-tag:aliasRemoveFailed', { value: inlineCode(alias) });
 				}
 			});
 			return this.replyEphemeral(interaction, content);
@@ -250,10 +250,10 @@ export class UserCommand extends Command {
 			ok: (value) =>
 				count < value.maximumTagCount
 					? ok()
-					: err(getSupportedUserLanguageT(interaction)('commands/manage-tag:tooManyTags', { amount: count, limit: value.maximumTagCount })),
+					: err(resolveUserT(interaction)('commands/manage-tag:tooManyTags', { amount: count, limit: value.maximumTagCount })),
 			err: (error) => {
 				const key = isAbortError(error) ? 'commands/manage-tag:abortError' : 'commands/manage-tag:unknownError';
-				return err(getSupportedUserLanguageT(interaction)(key));
+				return err(resolveUserT(interaction)(key));
 			}
 		});
 	}
@@ -263,7 +263,7 @@ export class UserCommand extends Command {
 	}
 
 	private replyLocalizedEphemeral(interaction: Command.ChatInputInteraction, resolve: (t: LocaleTFunction) => string) {
-		return this.replyEphemeral(interaction, resolve(getSupportedUserLanguageT(interaction)));
+		return this.replyEphemeral(interaction, resolve(resolveUserT(interaction)));
 	}
 
 	private replyInvalidName(interaction: Command.ChatInputInteraction, name: string) {
@@ -278,7 +278,7 @@ export class UserCommand extends Command {
 
 		const parsed = rgb(raw);
 		return isNullish(parsed) //
-			? err(getSupportedUserLanguageT(interaction)('commands/color:invalidColor', { value: inlineCode(raw) }))
+			? err(resolveUserT(interaction)('commands/color:invalidColor', { value: inlineCode(raw) }))
 			: ok((clamp256(parsed.r) << 16) | (clamp256(parsed.g) << 8) | clamp256(parsed.b));
 	}
 }

@@ -2,7 +2,7 @@ import { ActionRowBuilder, StringSelectMenuBuilder } from '@discordjs/builders';
 import { isNullishOrEmpty } from '@sapphire/utilities';
 import { envParseString } from '@skyra/env-utilities';
 import { Command, RegisterCommand, type MessageResponseOptions } from '@skyra/http-framework';
-import { applyLocalizedBuilder, createSelectMenuChoiceName, getSupportedUserLanguageT } from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, createSelectMenuChoiceName, resolveUserT } from '@skyra/http-framework-i18n';
 import { Json, isAbortError, safeTimedFetch, type FetchError } from '@skyra/safe-fetch';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags, type APISelectMenuOption } from 'discord-api-types/v10';
 import he from 'he';
@@ -77,7 +77,7 @@ export class UserCommand extends Command {
 		}
 
 		if (options.length === 0) {
-			const content = getSupportedUserLanguageT(interaction)('commands/youtube:noResults');
+			const content = resolveUserT(interaction)('commands/youtube:noResults');
 			return { content, flags: MessageFlags.Ephemeral };
 		}
 
@@ -96,10 +96,10 @@ export class UserCommand extends Command {
 	}
 
 	private handleErrorGetContent(interaction: Command.ChatInputInteraction, error: FetchError): string {
-		if (isAbortError(error)) return getSupportedUserLanguageT(interaction)('commands/youtube:abortError');
+		if (isAbortError(error)) return resolveUserT(interaction)('commands/youtube:abortError');
 
 		this.container.logger.error('[YouTube] Unknown Error', error);
-		return getSupportedUserLanguageT(interaction)('commands/youtube:unknownError');
+		return resolveUserT(interaction)('commands/youtube:unknownError');
 	}
 }
 

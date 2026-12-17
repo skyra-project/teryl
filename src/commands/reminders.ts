@@ -14,13 +14,7 @@ import { Duration as SapphireDuration } from '@sapphire/duration';
 import { err, ok, Result } from '@sapphire/result';
 import { isNullish, isNullishOrEmpty, type Nullish } from '@sapphire/utilities';
 import { Command, RegisterCommand, RegisterSubcommand, type AutocompleteInteractionArguments } from '@skyra/http-framework';
-import {
-	applyLocalizedBuilder,
-	getSupportedLanguageName,
-	getSupportedLanguageT,
-	getSupportedUserLanguageName,
-	getSupportedUserLanguageT
-} from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, getSupportedLanguageName, resolveT, getSupportedUserLanguageName, resolveUserT } from '@skyra/http-framework-i18n';
 import {
 	ApplicationIntegrationType,
 	ButtonStyle,
@@ -93,11 +87,11 @@ export class UserCommand extends Command {
 
 		const parameters = { id: inlineCode(id), time: time(date, TimestampStyles.LongDateTime) };
 		if (!options.public) {
-			const content = getSupportedUserLanguageT(interaction)('commands/reminders:createContent', parameters);
+			const content = resolveUserT(interaction)('commands/reminders:createContent', parameters);
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
-		const t = getSupportedLanguageT(interaction);
+		const t = resolveT(interaction);
 		const content = t('commands/reminders:createContentPublic', parameters);
 		const embed = new EmbedBuilder()
 			.setColor(BrandingColors.Primary)
@@ -129,7 +123,7 @@ export class UserCommand extends Command {
 	)
 	public async update(interaction: Command.ChatInputInteraction, options: UpdateOptions) {
 		if (isNullishOrEmpty(options.duration) && isNullishOrEmpty(options.content)) {
-			const content = getSupportedUserLanguageT(interaction)('commands/reminders:updateMissingOptions');
+			const content = resolveUserT(interaction)('commands/reminders:updateMissingOptions');
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -152,12 +146,12 @@ export class UserCommand extends Command {
 			content: options.content?.replaceAll('\\n', '\n'),
 			silent: options.silent
 		});
-		const content = getSupportedUserLanguageT(interaction)('commands/reminders:updateContent', parameters);
+		const content = resolveUserT(interaction)('commands/reminders:updateContent', parameters);
 		const response = await interaction.reply({ content, flags: MessageFlags.Ephemeral });
 
 		if (rescheduled && reminder.metadata) {
 			const body = {
-				content: getSupportedLanguageT(interaction)('commands/reminders:createContentPublic', parameters)
+				content: resolveT(interaction)('commands/reminders:createContentPublic', parameters)
 			} satisfies RESTPatchAPIChannelMessageJSONBody;
 
 			const route = Routes.channelMessage(reminder.metadata.channelId.toString(), reminder.metadata.messageId.toString());
@@ -176,7 +170,7 @@ export class UserCommand extends Command {
 		if (isNullish(reminder)) return this.invalidId(interaction, options.id);
 
 		await this.container.reminders.remove(reminder.id);
-		const content = getSupportedUserLanguageT(interaction)('commands/reminders:deleteContent', {
+		const content = resolveUserT(interaction)('commands/reminders:deleteContent', {
 			id: inlineCode(reminder.id),
 			time: time(reminder.time, TimestampStyles.LongDateTime),
 			content: codeBlock(escapeCodeBlock(reminder.content))
@@ -218,7 +212,7 @@ export class UserCommand extends Command {
 			take: 10
 		});
 		if (isNullishOrEmpty(reminders)) {
-			const content = getSupportedUserLanguageT(interaction)('commands/reminders:listEmpty', { commandId: interaction.data.id });
+			const content = resolveUserT(interaction)('commands/reminders:listEmpty', { commandId: interaction.data.id });
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -227,7 +221,7 @@ export class UserCommand extends Command {
 	}
 
 	private invalidId(interaction: Command.ChatInputInteraction, id: string) {
-		const content = getSupportedUserLanguageT(interaction)('commands/reminders:invalidId', { id: inlineCode(escapeInlineCode(id)) });
+		const content = resolveUserT(interaction)('commands/reminders:invalidId', { id: inlineCode(escapeInlineCode(id)) });
 		return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 	}
 
@@ -235,7 +229,7 @@ export class UserCommand extends Command {
 		const now = Date.now();
 		const duration = new SapphireDuration(input);
 		if (!Number.isInteger(duration.offset)) {
-			return err(getSupportedUserLanguageT(interaction)('commands/reminders:invalidDuration', { value: inlineCode(escapeInlineCode(input)) }));
+			return err(resolveUserT(interaction)('commands/reminders:invalidDuration', { value: inlineCode(escapeInlineCode(input)) }));
 		}
 
 		return this.checkRanges(
@@ -264,8 +258,8 @@ export class UserCommand extends Command {
 	}
 
 	private checkRanges(interaction: Command.ChatInputInteraction, now: number, offset: Duration) {
-		if (offset.as('minutes') < 1) return err(getSupportedUserLanguageT(interaction)('commands/reminders:durationTooShort'));
-		if (offset.as('years') > 1) return err(getSupportedUserLanguageT(interaction)('commands/reminders:durationTooLong'));
+		if (offset.as('minutes') < 1) return err(resolveUserT(interaction)('commands/reminders:durationTooShort'));
+		if (offset.as('years') > 1) return err(resolveUserT(interaction)('commands/reminders:durationTooLong'));
 		return ok(DateTime.fromMillis(now).plus(offset).toJSDate());
 	}
 
@@ -288,7 +282,7 @@ export class UserCommand extends Command {
 		if (isNullish(metadata)) return [];
 
 		const url = messageLink(metadata.channelId.toString(), metadata.messageId.toString());
-		const label = getSupportedUserLanguageT(interaction)('commands/reminders:linkTo');
+		const label = resolveUserT(interaction)('commands/reminders:linkTo');
 		const row = makeButtonRow(new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(url).setLabel(label));
 		return [row.toJSON()];
 	}

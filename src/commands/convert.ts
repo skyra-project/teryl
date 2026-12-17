@@ -1,6 +1,6 @@
 import { isNullish } from '@sapphire/utilities';
 import { Command, RegisterCommand, type AutocompleteInteractionArguments } from '@skyra/http-framework';
-import { applyLocalizedBuilder, getSupportedUserLanguageT } from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, resolveUserT } from '@skyra/http-framework-i18n';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
 import { BigDecimal } from '#lib/utilities/conversion/BigDecimal';
 import { Units, renderUnit, sanitizeUnit, searchUnits } from '#lib/utilities/conversion/units';
@@ -19,18 +19,18 @@ export class UserCommand extends Command {
 	public override chatInputRun(interaction: Command.ChatInputInteraction, options: Options) {
 		const from = Units.get(sanitizeUnit(options.from));
 		if (isNullish(from)) {
-			const content = getSupportedUserLanguageT(interaction)('commands/convert:unitNotSupported', { unit: options.from });
+			const content = resolveUserT(interaction)('commands/convert:unitNotSupported', { unit: options.from });
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
 		const to = Units.get(sanitizeUnit(options.to));
 		if (isNullish(to)) {
-			const content = getSupportedUserLanguageT(interaction)('commands/convert:unitNotSupported', { unit: options.to });
+			const content = resolveUserT(interaction)('commands/convert:unitNotSupported', { unit: options.to });
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
 		if (!from.types.some((type) => to.types.includes(type))) {
-			const content = getSupportedUserLanguageT(interaction)('commands/convert:mismatchingTypes', { fromUnit: from.symbol, toUnit: to.symbol });
+			const content = resolveUserT(interaction)('commands/convert:mismatchingTypes', { fromUnit: from.symbol, toUnit: to.symbol });
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -38,8 +38,8 @@ export class UserCommand extends Command {
 		const si = from.formulas.to(BigDecimal(fromValue));
 		const toValue = Number(to.formulas.from(si));
 
-		const t = getSupportedUserLanguageT(interaction);
-		const content = getSupportedUserLanguageT(interaction)('commands/convert:result', {
+		const t = resolveUserT(interaction);
+		const content = resolveUserT(interaction)('commands/convert:result', {
 			fromValue,
 			fromUnitSymbol: from.symbol,
 			fromUnitName: renderUnit(t, from),
@@ -57,7 +57,7 @@ export class UserCommand extends Command {
 		const focusedOption = options[options.focused!];
 		return interaction.reply({
 			choices: searchUnits(focusedOption, interaction.locale).map((unit) => ({
-				name: `${unit.value.symbol} (${renderUnit(getSupportedUserLanguageT(interaction), unit.value)})`,
+				name: `${unit.value.symbol} (${renderUnit(resolveUserT(interaction), unit.value)})`,
 				value: unit.value.symbol
 			}))
 		});

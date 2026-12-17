@@ -1,5 +1,5 @@
 import { Command, RegisterCommand, RegisterMessageCommand, RegisterSubcommand, type TransformedArguments } from '@skyra/http-framework';
-import { applyLocalizedBuilder, applyNameLocalizedBuilder, createSelectMenuChoiceName, getSupportedUserLanguageT } from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, applyNameLocalizedBuilder, createSelectMenuChoiceName, resolveUserT } from '@skyra/http-framework-i18n';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
 import {
 	BidirectionalCategory,
@@ -96,7 +96,7 @@ export class UserCommand extends Command {
 
 	private shared(interaction: Command.ChatInputInteraction | Command.MessageInteraction, input: string) {
 		const ids = [...input];
-		const t = getSupportedUserLanguageT(interaction);
+		const t = resolveUserT(interaction);
 		const content = ids.length > 250 ? t('commands/unicode:tooManyCharacters') : '';
 		const characters = ids.slice(0, 250);
 

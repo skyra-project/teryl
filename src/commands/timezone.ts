@@ -2,7 +2,7 @@ import { SlashCommandStringOption } from '@discordjs/builders';
 import { Result } from '@sapphire/result';
 import { isNullish } from '@sapphire/utilities';
 import { Command, RegisterCommand, RegisterSubcommand, type AutocompleteInteractionArguments } from '@skyra/http-framework';
-import { applyLocalizedBuilder, getSupportedUserLanguageName, getSupportedUserLanguageT } from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, getSupportedUserLanguageName, resolveUserT } from '@skyra/http-framework-i18n';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
 import { getTimeZone, MaximumLength, MinimumLength, searchTimeZone } from '#lib/utilities/tz';
 
@@ -26,7 +26,7 @@ export class UserCommand extends Command {
 	public async use(interaction: Command.ChatInputInteraction, options: Options) {
 		const entry = getTimeZone(options.name);
 		if (isNullish(entry)) {
-			const content = getSupportedUserLanguageT(interaction)('commands/timezone:invalidTimeZone', { value: options.name });
+			const content = resolveUserT(interaction)('commands/timezone:invalidTimeZone', { value: options.name });
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -41,7 +41,7 @@ export class UserCommand extends Command {
 		);
 
 		const key = result.isOk() ? 'commands/timezone:useSuccess' : 'commands/timezone:useFailure';
-		const content = getSupportedUserLanguageT(interaction)(key, { value: tz });
+		const content = resolveUserT(interaction)(key, { value: tz });
 		return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 	}
 
@@ -56,7 +56,7 @@ export class UserCommand extends Command {
 		);
 
 		const key = result.isOk() ? 'commands/timezone:resetSuccess' : 'commands/timezone:resetFailure';
-		const content = getSupportedUserLanguageT(interaction)(key);
+		const content = resolveUserT(interaction)(key);
 		return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 	}
 
@@ -64,7 +64,7 @@ export class UserCommand extends Command {
 	public async view(interaction: Command.ChatInputInteraction, options: Options) {
 		const entry = getTimeZone(options.name);
 		if (isNullish(entry)) {
-			const content = getSupportedUserLanguageT(interaction)('commands/timezone:invalidTimeZone', { value: options.name });
+			const content = resolveUserT(interaction)('commands/timezone:invalidTimeZone', { value: options.name });
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -73,7 +73,7 @@ export class UserCommand extends Command {
 			dateStyle: 'short',
 			timeStyle: 'medium'
 		});
-		const content = getSupportedUserLanguageT(interaction)('commands/timezone:viewContent', { tz: entry.name, time: dtf.format() });
+		const content = resolveUserT(interaction)('commands/timezone:viewContent', { tz: entry.name, time: dtf.format() });
 		return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 	}
 }

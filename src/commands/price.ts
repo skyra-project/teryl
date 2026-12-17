@@ -2,7 +2,7 @@ import { EmbedBuilder } from '@discordjs/builders';
 import { Collection } from '@discordjs/collection';
 import { envIsDefined, envParseString } from '@skyra/env-utilities';
 import { Command, RegisterCommand, type MakeArguments } from '@skyra/http-framework';
-import { applyLocalizedBuilder, getSupportedLanguageT, getSupportedUserLanguageT, type LocaleTFunction } from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, resolveT, resolveUserT, type LocaleTFunction } from '@skyra/http-framework-i18n';
 import { Json, isAbortError, safeTimedFetch, type FetchError } from '@skyra/safe-fetch';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags, type LocaleString } from 'discord-api-types/v10';
 import { BrandingColors } from '#lib/common/constants';
@@ -43,16 +43,16 @@ export class UserCommand extends Command {
 
 	private handleFetchError(interaction: Command.ChatInputInteraction, error: FetchError) {
 		const key = isAbortError(error) ? 'commands/price:abortError' : (this.container.logger.error(error), 'commands/price:unknownServerError');
-		return interaction.reply({ content: getSupportedUserLanguageT(interaction)(key), flags: MessageFlags.Ephemeral });
+		return interaction.reply({ content: resolveUserT(interaction)(key), flags: MessageFlags.Ephemeral });
 	}
 
 	private handleFetchOk(interaction: Command.ChatInputInteraction, result: CryptoCompareResult, amount: number, from: string) {
 		if (result.Response === 'Error') {
-			const content = getSupportedUserLanguageT(interaction)('commands/price:error');
+			const content = resolveUserT(interaction)('commands/price:error');
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
-		const t = getSupportedLanguageT(interaction);
+		const t = resolveT(interaction);
 		const amounts = [] as string[];
 		for (const [currency, value] of Object.entries(result)) {
 			amounts.push(this.format(t, currency, value * amount));

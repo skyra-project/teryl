@@ -2,7 +2,7 @@ import { EmbedBuilder, inlineCode } from '@discordjs/builders';
 import { Time } from '@sapphire/duration';
 import { isNullish } from '@sapphire/utilities';
 import { Command, RegisterCommand } from '@skyra/http-framework';
-import { applyLocalizedBuilder, getSupportedUserLanguageT } from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, resolveUserT } from '@skyra/http-framework-i18n';
 import { Json, safeTimedFetch } from '@skyra/safe-fetch';
 import { formatHex, formatHex8, hsl, oklch, p3, parse, rgb, type Color } from 'culori';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
@@ -19,7 +19,7 @@ export class UserCommand extends Command {
 	public override async chatInputRun(interaction: Command.ChatInputInteraction, options: Options) {
 		const color = parse(options.input);
 		if (isNullish(color)) {
-			const content = getSupportedUserLanguageT(interaction)('commands/color:invalidColor', { value: inlineCode(options.input) });
+			const content = resolveUserT(interaction)('commands/color:invalidColor', { value: inlineCode(options.input) });
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -35,7 +35,7 @@ export class UserCommand extends Command {
 		const embed = new EmbedBuilder() //
 			.setColor(int)
 			.setThumbnail(`https://www.colorhexa.com/${text}.png`)
-			.setDescription(getSupportedUserLanguageT(interaction)('commands/color:embedDescription', this.formatColor(color)));
+			.setDescription(resolveUserT(interaction)('commands/color:embedDescription', this.formatColor(color)));
 		result.inspect((data) =>
 			embed
 				.setURL(url)

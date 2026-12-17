@@ -3,7 +3,7 @@ import { Time } from '@sapphire/duration';
 import { Result, err, ok } from '@sapphire/result';
 import { isNullishOrEmpty } from '@sapphire/utilities';
 import { Command, RegisterCommand, type AutocompleteInteractionArguments } from '@skyra/http-framework';
-import { applyLocalizedBuilder, getSupportedLanguageT, getSupportedUserLanguageT, type LocaleKey } from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, resolveT, resolveUserT, type LocaleKey } from '@skyra/http-framework-i18n';
 import { Json, isAbortError, safeTimedFetch } from '@skyra/safe-fetch';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
 import { BrandingColors } from '#lib/common/constants';
@@ -27,7 +27,7 @@ export class UserCommand extends Command {
 	public override async chatInputRun(interaction: Command.ChatInputInteraction, options: Options) {
 		const result = await this.query(options.input);
 		if (result.isErr()) {
-			const content = getSupportedUserLanguageT(interaction)(result.unwrapErr());
+			const content = resolveUserT(interaction)(result.unwrapErr());
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -43,7 +43,7 @@ export class UserCommand extends Command {
 		} else {
 			const url = UserCommand.titleToUrl(data.title, data.iw);
 			const link = hyperlink(inlineCode(`${data.iw}.wikipedia.org`), url);
-			embed.setURL(url).setDescription(getSupportedLanguageT(interaction)('commands/wikipedia:interWiki', { link }));
+			embed.setURL(url).setDescription(resolveT(interaction)('commands/wikipedia:interWiki', { link }));
 		}
 
 		return interaction.reply({ embeds: [embed.toJSON()] });

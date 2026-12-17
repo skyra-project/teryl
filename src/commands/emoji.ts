@@ -4,13 +4,7 @@ import type { RawFile } from '@discordjs/rest';
 import { Time } from '@sapphire/duration';
 import { isNullish, isNullishOrEmpty } from '@sapphire/utilities';
 import { Command, RegisterCommand, RegisterMessageCommand, type TransformedArguments } from '@skyra/http-framework';
-import {
-	applyLocalizedBuilder,
-	applyNameLocalizedBuilder,
-	createSelectMenuChoiceName,
-	getSupportedLanguageT,
-	getSupportedUserLanguageT
-} from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, applyNameLocalizedBuilder, createSelectMenuChoiceName, resolveT, resolveUserT } from '@skyra/http-framework-i18n';
 import { safeTimedFetch } from '@skyra/safe-fetch';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
 import { cut } from '#lib/common/strings';
@@ -49,7 +43,7 @@ export class UserCommand extends Command {
 	)
 	public onMessageContext(interaction: Command.MessageInteraction, options: TransformedArguments.Message) {
 		if (isNullishOrEmpty(options.message.content) && isNullishOrEmpty(options.message.reactions)) {
-			const content = getSupportedUserLanguageT(interaction)('commands/emoji:noContent');
+			const content = resolveUserT(interaction)('commands/emoji:noContent');
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -68,13 +62,13 @@ export class UserCommand extends Command {
 		}
 
 		if (emojis.size === 0) {
-			const content = getSupportedUserLanguageT(interaction)('commands/emoji:noEmojis');
+			const content = resolveUserT(interaction)('commands/emoji:noEmojis');
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
 		const first = emojis.first()!;
 		const embed = new EmbedBuilder()
-			.setDescription(getSupportedUserLanguageT(interaction)('commands/emoji:discordEmojiContent', { emoji: first }))
+			.setDescription(resolveUserT(interaction)('commands/emoji:discordEmojiContent', { emoji: first }))
 			.setThumbnail(getDiscordEmojiUrl(first))
 			.setTimestamp();
 
@@ -105,7 +99,7 @@ export class UserCommand extends Command {
 		const id = getEmojiId(emoji);
 		const url = getEmojiUrl(id, variant);
 		if (isNullish(url)) {
-			const content = getSupportedUserLanguageT(interaction)('commands/emoji:invalidEmoji');
+			const content = resolveUserT(interaction)('commands/emoji:invalidEmoji');
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -113,8 +107,8 @@ export class UserCommand extends Command {
 		const deferred = await interaction.defer().unwrap();
 		const attachment = await this.getAttachment(`${id}.png`, url);
 		const response = attachment.match({
-			ok: (data) => ({ content: getSupportedLanguageT(interaction)('commands/emoji:emojiContent', { id, name, emoji }), files: [data] }),
-			err: () => ({ content: getSupportedUserLanguageT(interaction)('commands/emoji:unsupportedEmoji') })
+			ok: (data) => ({ content: resolveT(interaction)('commands/emoji:emojiContent', { id, name, emoji }), files: [data] }),
+			err: () => ({ content: resolveUserT(interaction)('commands/emoji:unsupportedEmoji') })
 		});
 		return deferred.update(response);
 	}
@@ -124,8 +118,8 @@ export class UserCommand extends Command {
 
 		const attachment = await this.getAttachment(`${emoji.name}.${emoji.animated ? 'gif' : 'png'}`, getDiscordEmojiUrl(emoji));
 		const response = attachment.match({
-			ok: (data) => ({ content: getSupportedLanguageT(interaction)('commands/emoji:discordEmojiContent', { emoji }), files: [data] }),
-			err: () => ({ content: getSupportedUserLanguageT(interaction)('commands/emoji:invalidDiscordEmoji') })
+			ok: (data) => ({ content: resolveT(interaction)('commands/emoji:discordEmojiContent', { emoji }), files: [data] }),
+			err: () => ({ content: resolveUserT(interaction)('commands/emoji:invalidDiscordEmoji') })
 		});
 		return deferred.update(response);
 	}

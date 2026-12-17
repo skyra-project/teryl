@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { Time } from '@sapphire/duration';
 import { Result, none, some } from '@sapphire/result';
 import { Command, RegisterCommand, type MessageResponseOptions } from '@skyra/http-framework';
-import { applyLocalizedBuilder, getSupportedLanguageT, type LocaleTFunction } from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, resolveT, type LocaleTFunction } from '@skyra/http-framework-i18n';
 import { Json, isAbortError, safeTimedFetch, type FetchError } from '@skyra/safe-fetch';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
 import { PathSrc } from '#lib/common/constants';
@@ -22,7 +22,7 @@ export class UserCommand extends Command {
 		const input = args.input.toLowerCase();
 		const result = await this.makeRequest(input);
 
-		const t = getSupportedLanguageT(interaction);
+		const t = resolveT(interaction);
 
 		const body = result
 			.mapInto((values) => {

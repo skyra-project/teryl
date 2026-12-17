@@ -4,7 +4,7 @@ import { Collection } from '@discordjs/collection';
 import { err, ok, type Result } from '@sapphire/result';
 import { isNullish } from '@sapphire/utilities';
 import { Command, RegisterCommand, RegisterSubcommand, type MakeArguments, type MessageResponseOptions } from '@skyra/http-framework';
-import { applyLocalizedBuilder, getSupportedLanguageT, getSupportedUserLanguageT, type LocaleKey } from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, resolveT, resolveUserT, type LocaleKey } from '@skyra/http-framework-i18n';
 import { gray, red } from '@skyra/logger';
 import {
 	ForbiddenType,
@@ -39,7 +39,7 @@ export class UserCommand extends Command {
 	public async subreddit(interaction: Command.ChatInputInteraction, args: SubredditOptions) {
 		const name = UserCommand.SubRedditNameRegExp.exec(args.reddit.toLowerCase())?.[1];
 		if (isNullish(name)) {
-			const content = getSupportedUserLanguageT(interaction)('commands/reddit:invalidName');
+			const content = resolveUserT(interaction)('commands/reddit:invalidName');
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -67,7 +67,7 @@ export class UserCommand extends Command {
 
 		const match = UserCommand.SubredditAndPostRegExp.exec(url)?.groups;
 		if (isNullish(match)) {
-			const content = getSupportedUserLanguageT(interaction)('commands/reddit:invalidPostLink', {
+			const content = resolveUserT(interaction)('commands/reddit:invalidPostLink', {
 				formats: UserCommand.AllowedSubredditPostFormats
 			});
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
@@ -91,10 +91,10 @@ export class UserCommand extends Command {
 		const response = this.handleOkGetContent(interaction, result);
 		return response.match({
 			ok: (post) => ({
-				content: getSupportedLanguageT(interaction)('commands/reddit:post', { ...post }),
+				content: resolveT(interaction)('commands/reddit:post', { ...post }),
 				allowed_mentions: { roles: [], users: [] }
 			}),
-			err: (key) => ({ content: getSupportedUserLanguageT(interaction)(key), flags: MessageFlags.Ephemeral })
+			err: (key) => ({ content: resolveUserT(interaction)(key), flags: MessageFlags.Ephemeral })
 		});
 	}
 
@@ -112,10 +112,10 @@ export class UserCommand extends Command {
 	}
 
 	private handleErrorGetContent(interaction: Command.ChatInputInteraction, reddit: string, error: FetchError | RedditParseException): string {
-		if (isAbortError(error)) return getSupportedUserLanguageT(interaction)('commands/reddit:abortError');
+		if (isAbortError(error)) return resolveUserT(interaction)('commands/reddit:abortError');
 
 		if (error instanceof RedditParseException) {
-			return getSupportedUserLanguageT(interaction)('commands/reddit:parsePostException');
+			return resolveUserT(interaction)('commands/reddit:parsePostException');
 		}
 
 		let errorBody: RedditError;
@@ -123,7 +123,7 @@ export class UserCommand extends Command {
 			errorBody = error.jsonBody as RedditError;
 		} catch (parseError) {
 			this.container.logger.error(`${this.LogPrefix} [${error.code}] ${error.url}\nBody: ${red(error.body)}\nError: ${inspect(parseError)}`);
-			return getSupportedUserLanguageT(interaction)('commands/reddit:unknownError');
+			return resolveUserT(interaction)('commands/reddit:unknownError');
 		}
 
 		return this.handleRedditError(interaction, reddit, errorBody);
@@ -132,37 +132,37 @@ export class UserCommand extends Command {
 	private handleRedditError(interaction: Command.ChatInputInteraction, reddit: string, errorBody: RedditError): string {
 		switch (errorBody.error) {
 			case 403: {
-				if (errorBody.reason === 'private') return getSupportedUserLanguageT(interaction)('commands/reddit:unavailableErrorPrivate');
-				if (errorBody.reason === 'gold_only') return getSupportedUserLanguageT(interaction)('commands/reddit:unavailableErrorGoldOnly');
+				if (errorBody.reason === 'private') return resolveUserT(interaction)('commands/reddit:unavailableErrorPrivate');
+				if (errorBody.reason === 'gold_only') return resolveUserT(interaction)('commands/reddit:unavailableErrorGoldOnly');
 				if (errorBody.reason === 'quarantined') {
 					const reason = this.forbid(reddit, ForbiddenType.Quarantined, errorBody.quarantine_message);
-					return getSupportedUserLanguageT(interaction)('commands/reddit:unavailableErrorQuarantined', { reason });
+					return resolveUserT(interaction)('commands/reddit:unavailableErrorQuarantined', { reason });
 				}
 				if (errorBody.reason === 'gated') {
 					const reason = this.forbid(reddit, ForbiddenType.Quarantined, errorBody.interstitial_warning_message);
-					return getSupportedUserLanguageT(interaction)('commands/reddit:unavailableErrorGated', { reason });
+					return resolveUserT(interaction)('commands/reddit:unavailableErrorGated', { reason });
 				}
 				break;
 			}
 			case 404: {
 				if (!Reflect.has(errorBody, 'reason')) {
-					return getSupportedUserLanguageT(interaction)('commands/reddit:unavailableErrorNotFound');
+					return resolveUserT(interaction)('commands/reddit:unavailableErrorNotFound');
 				}
 				if (Reflect.get(errorBody, 'reason') === 'banned') {
-					return getSupportedUserLanguageT(interaction)('commands/reddit:unavailableErrorBanned');
+					return resolveUserT(interaction)('commands/reddit:unavailableErrorBanned');
 				}
 				break;
 			}
 			case 451: {
-				return getSupportedUserLanguageT(interaction)('commands/reddit:unavailableForLegalReasons');
+				return resolveUserT(interaction)('commands/reddit:unavailableForLegalReasons');
 			}
 			case 500: {
-				return getSupportedUserLanguageT(interaction)('commands/reddit:unavailable');
+				return resolveUserT(interaction)('commands/reddit:unavailable');
 			}
 		}
 
 		this.container.logger.error(`${this.LogPrefix} Unknown Error`, errorBody);
-		return getSupportedUserLanguageT(interaction)('commands/reddit:unknownError');
+		return resolveUserT(interaction)('commands/reddit:unknownError');
 	}
 
 	private forbid(reddit: string, type: ForbiddenType, reason: string) {
@@ -175,7 +175,7 @@ export class UserCommand extends Command {
 
 	private getGatedMessage(interaction: Command.ChatInputInteraction, name: string) {
 		if (UserCommand.SubRedditBlockList.includes(name)) {
-			return getSupportedUserLanguageT(interaction)('commands/reddit:banned');
+			return resolveUserT(interaction)('commands/reddit:banned');
 		}
 
 		const entry = this.forbidden.get(name);
@@ -183,9 +183,9 @@ export class UserCommand extends Command {
 
 		switch (entry.type) {
 			case ForbiddenType.Quarantined:
-				return getSupportedUserLanguageT(interaction)('commands/reddit:unavailableErrorQuarantined', { reason: entry.reason });
+				return resolveUserT(interaction)('commands/reddit:unavailableErrorQuarantined', { reason: entry.reason });
 			case ForbiddenType.Gated:
-				return getSupportedUserLanguageT(interaction)('commands/reddit:unavailableErrorGated', { reason: entry.reason });
+				return resolveUserT(interaction)('commands/reddit:unavailableErrorGated', { reason: entry.reason });
 		}
 	}
 

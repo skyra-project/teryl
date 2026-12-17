@@ -3,13 +3,7 @@ import { Transformer } from '@napi-rs/image';
 import { Result, err, ok } from '@sapphire/result';
 import { isNullish, isNullishOrEmpty, isNullishOrZero, tryParseURL, type Nullish } from '@sapphire/utilities';
 import { Command, RegisterCommand } from '@skyra/http-framework';
-import {
-	applyLocalizedBuilder,
-	createSelectMenuChoiceName,
-	getSupportedLanguageT,
-	getSupportedUserLanguageT,
-	type LocaleKey
-} from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, createSelectMenuChoiceName, resolveT, resolveUserT, type LocaleKey } from '@skyra/http-framework-i18n';
 import { safeTimedFetch, type FetchResult } from '@skyra/safe-fetch';
 import {
 	ApplicationIntegrationType,
@@ -61,12 +55,12 @@ export class UserCommand extends Command {
 
 	public override chatInputRun(interaction: Command.ChatInputInteraction, args: Options) {
 		if (!bitHas(interaction.applicationPermissions ?? 0n, PermissionFlagsBits.ManageGuildExpressions)) {
-			const content = getSupportedUserLanguageT(interaction)('commands/createEmoji:missingPermissions');
+			const content = resolveUserT(interaction)('commands/createEmoji:missingPermissions');
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
 		if (args.name && !UserCommand.NameValidatorRegExp.test(args.name)) {
-			const content = getSupportedUserLanguageT(interaction)('commands/createEmoji:invalidName');
+			const content = resolveUserT(interaction)('commands/createEmoji:invalidName');
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -74,7 +68,7 @@ export class UserCommand extends Command {
 		if (isNullish(args.emoji)) {
 			// !Emoji && !File:
 			if (isNullish(args.file)) {
-				const content = getSupportedUserLanguageT(interaction)('commands/createEmoji:none');
+				const content = resolveUserT(interaction)('commands/createEmoji:none');
 				return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 			}
 
@@ -86,7 +80,7 @@ export class UserCommand extends Command {
 		if (isNullish(args.file)) return this.uploadEmoji(interaction, args.emoji, args.name, args.variant);
 
 		// Emoji && File
-		const content = getSupportedUserLanguageT(interaction)('commands/createEmoji:duplicated');
+		const content = resolveUserT(interaction)('commands/createEmoji:duplicated');
 		return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 	}
 
@@ -106,7 +100,7 @@ export class UserCommand extends Command {
 		let result: RegExpExecArray | null;
 		// If the URL is not from Discord's CDN, or the pathname does not match the emoji pattern, error:
 		if (url.host !== 'cdn.discordapp.com' || (result = this.UrlPathNameRegExp.exec(url.pathname)) === null) {
-			const content = getSupportedUserLanguageT(interaction)('commands/createEmoji:invalidDiscordURL');
+			const content = resolveUserT(interaction)('commands/createEmoji:invalidDiscordURL');
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -117,7 +111,7 @@ export class UserCommand extends Command {
 		const id = getEmojiId(emoji);
 		const url = getEmojiUrl(id, variant ?? EmojiSource.Twitter);
 		if (isNullishOrEmpty(url)) {
-			const content = getSupportedUserLanguageT(interaction)('commands/emoji:invalidEmoji');
+			const content = resolveUserT(interaction)('commands/emoji:invalidEmoji');
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -140,7 +134,7 @@ export class UserCommand extends Command {
 
 	private uploadFile(interaction: Command.ChatInputInteraction, file: APIAttachment, name?: string) {
 		if (isNullishOrZero(file.width) || isNullishOrZero(file.height)) {
-			const content = getSupportedUserLanguageT(interaction)('commands/createEmoji:notAnImage');
+			const content = resolveUserT(interaction)('commands/createEmoji:notAnImage');
 			return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		}
 
@@ -158,7 +152,7 @@ export class UserCommand extends Command {
 		}
 
 		if (downloadResult.isErr()) {
-			const content = getSupportedUserLanguageT(interaction)('commands/createEmoji:failedToDownload');
+			const content = resolveUserT(interaction)('commands/createEmoji:failedToDownload');
 			return deferred.update({ content });
 		}
 
@@ -166,14 +160,14 @@ export class UserCommand extends Command {
 		const contentTypeResult = this.parseContentLength(response.headers.get('Content-Length')) //
 			.andThen(() => this.parseContentType(response.headers.get('Content-Type')));
 		if (contentTypeResult.isErr()) {
-			const content = getSupportedUserLanguageT(interaction)(contentTypeResult.unwrapErr());
+			const content = resolveUserT(interaction)(contentTypeResult.unwrapErr());
 			return deferred.update({ content });
 		}
 
 		const imageResult = await this.maybeCompressImage(Buffer.from(await response.arrayBuffer()), contentTypeResult.unwrap());
 		const content = await imageResult.match({
 			ok: (data) => this.performUpload(interaction, data.image, name, data.contentType),
-			err: (error) => getSupportedUserLanguageT(interaction)(error)
+			err: (error) => resolveUserT(interaction)(error)
 		});
 		return deferred.update({ content });
 	}
@@ -183,7 +177,7 @@ export class UserCommand extends Command {
 			name,
 			image: `data:${contentType};base64,${buffer.toString('base64')}`
 		};
-		const reason = getSupportedLanguageT(interaction)('commands/createEmoji:uploadedBy', { user: interaction.member!.user });
+		const reason = resolveT(interaction)('commands/createEmoji:uploadedBy', { user: interaction.member!.user });
 		const uploadResult = await Result.fromAsync(
 			() => this.container.rest.post(Routes.guildEmojis(interaction.guild_id!), { body, reason }) as Promise<RESTPostAPIGuildEmojiResult>
 		);
@@ -191,7 +185,7 @@ export class UserCommand extends Command {
 		return uploadResult
 			.map((data) => `<${data.animated ? 'a' : ''}:${data.name}:${data.id}>`)
 			.match({
-				ok: (emoji) => getSupportedUserLanguageT(interaction)('commands/createEmoji:uploaded', { emoji }),
+				ok: (emoji) => resolveUserT(interaction)('commands/createEmoji:uploaded', { emoji }),
 				err: (error) => this.getUploadError(interaction, error)
 			});
 	}
@@ -199,24 +193,24 @@ export class UserCommand extends Command {
 	private getUploadError(interaction: Command.ChatInputInteraction, error: unknown) {
 		if (error instanceof HTTPError) {
 			this.container.logger.error(error);
-			return getSupportedUserLanguageT(interaction)('commands/createEmoji:failedToUploadDiscordDown');
+			return resolveUserT(interaction)('commands/createEmoji:failedToUploadDiscordDown');
 		}
 
 		if (error instanceof DiscordAPIError) {
 			switch (error.code as number) {
 				case RESTJSONErrorCodes.MissingPermissions:
-					return getSupportedUserLanguageT(interaction)('commands/createEmoji:failedToUploadMissingPermissions');
+					return resolveUserT(interaction)('commands/createEmoji:failedToUploadMissingPermissions');
 				case RESTJSONErrorCodes.InvalidFormBodyOrContentType:
-					return getSupportedUserLanguageT(interaction)('commands/createEmoji:failedToUploadInvalidBody');
+					return resolveUserT(interaction)('commands/createEmoji:failedToUploadInvalidBody');
 				case RESTJSONErrorCodes.MaximumNumberOfEmojisReached:
-					return getSupportedUserLanguageT(interaction)('commands/createEmoji:failedToUploadMaximumEmojis');
+					return resolveUserT(interaction)('commands/createEmoji:failedToUploadMaximumEmojis');
 				case RESTJSONErrorCodes.MaximumNumberOfAnimatedEmojisReached:
-					return getSupportedUserLanguageT(interaction)('commands/createEmoji:failedToUploadMaximumAnimatedEmojis');
+					return resolveUserT(interaction)('commands/createEmoji:failedToUploadMaximumAnimatedEmojis');
 			}
 		}
 
 		this.container.logger.error(error);
-		return getSupportedUserLanguageT(interaction)('commands/createEmoji:failedToUpload');
+		return resolveUserT(interaction)('commands/createEmoji:failedToUpload');
 	}
 
 	private sanitizeName(name: string) {

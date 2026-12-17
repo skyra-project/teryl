@@ -1,6 +1,6 @@
 import { EmbedBuilder } from '@discordjs/builders';
 import { InteractionHandler, type Interactions } from '@skyra/http-framework';
-import { getSupportedUserLanguageT } from '@skyra/http-framework-i18n';
+import { resolveUserT } from '@skyra/http-framework-i18n';
 import type { APIActionRowComponent, APIStringSelectComponent } from 'discord-api-types/v10';
 import { getDiscordEmojiUrl, type DiscordEmoji } from '#lib/utilities/emoji';
 
@@ -10,7 +10,7 @@ export class UserHandler extends InteractionHandler {
 		const [id, name, animated] = value.split('.') as [string, string, '0' | '1'];
 		const emoji = { id, name, animated: animated === '1' } satisfies DiscordEmoji;
 		const embed = new EmbedBuilder()
-			.setDescription(getSupportedUserLanguageT(interaction)('commands/emoji:discordEmojiContent', { emoji }))
+			.setDescription(resolveUserT(interaction)('commands/emoji:discordEmojiContent', { emoji }))
 			.setThumbnail(getDiscordEmojiUrl(emoji))
 			.setTimestamp();
 

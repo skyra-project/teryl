@@ -1,6 +1,6 @@
 import { EmbedBuilder } from '@discordjs/builders';
 import { Command, RegisterCommand } from '@skyra/http-framework';
-import { applyLocalizedBuilder, getSupportedLanguageT } from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, resolveT } from '@skyra/http-framework-i18n';
 import { TwitchBrandingColor, TwitchLogoUrl, areTwitchClientCredentialsSet, fetchUserFollowage, fetchUsers } from '@skyra/twitch-helpers';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
 
@@ -18,7 +18,7 @@ export class UserCommand extends Command {
 	}
 
 	public override async chatInputRun(interaction: Command.ChatInputInteraction, options: Options) {
-		const t = getSupportedLanguageT(interaction);
+		const t = resolveT(interaction);
 
 		const users = await fetchUsers({ logins: [options.name] });
 		if (users.isErr() || users.isOkAnd((value) => value.data.length === 0)) {

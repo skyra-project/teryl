@@ -3,8 +3,8 @@ import { Command, RegisterCommand } from '@skyra/http-framework';
 import {
 	applyLocalizedBuilder,
 	createSelectMenuChoiceName,
-	getSupportedLanguageT,
-	getSupportedUserLanguageT,
+	resolveT,
+	resolveUserT,
 	type LocaleKey,
 	type LocaleTFunction
 } from '@skyra/http-framework-i18n';
@@ -41,7 +41,7 @@ import {
 )
 export class UserCommand extends Command {
 	public override async chatInputRun(interaction: Command.ChatInputInteraction, args: Options) {
-		const t = getSupportedLanguageT(interaction);
+		const t = resolveT(interaction);
 		const base = t.lng.length === 2 ? t.lng : t.lng.slice(0, 2);
 
 		const result = await getWeatherData(args.place, base);
@@ -62,7 +62,7 @@ export class UserCommand extends Command {
 
 		// Take for example when the user's locale is 'en-GB' and the guild's language is 'en-US'. The default displayed
 		// at them will be "Auto (Metric)" (en-GB), but without this, the default would be "Auto (Imperial)" (en-US).
-		const useImperial = UserCommand.shouldUseImperial(getSupportedUserLanguageT(interaction), args.system ?? 'auto');
+		const useImperial = UserCommand.shouldUseImperial(resolveUserT(interaction), args.system ?? 'auto');
 
 		const resolved = useImperial
 			? resolveCurrentConditionsImperial(current, t)
@@ -74,7 +74,7 @@ export class UserCommand extends Command {
 	}
 
 	private handleErr(interaction: Command.ChatInputInteraction, key: LocaleKey) {
-		const content = getSupportedUserLanguageT(interaction)(key);
+		const content = resolveUserT(interaction)(key);
 		return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 	}
 
