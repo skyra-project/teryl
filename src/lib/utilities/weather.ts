@@ -1,11 +1,11 @@
-import { PathAssets } from '#lib/common/constants';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
+import { join } from 'node:path';
+import { URL, fileURLToPath } from 'node:url';
 import type { TypedT } from '@skyra/http-framework-i18n';
 import { Identifiers, celsiusToKelvin, kilometersPerHourToMetersPerSecond, type CurrentCondition, type WeatherName } from '@skyra/weather-helpers';
 import { Image, loadImage } from 'canvas-constructor/napi-rs';
 import type { TFunction } from 'i18next';
-import { join } from 'node:path';
-import { URL, fileURLToPath } from 'node:url';
+import { PathAssets } from '#lib/common/constants';
+import { LanguageKeys } from '#lib/i18n/LanguageKeys';
 
 export function getColors(name: WeatherName): WeatherTheme {
 	switch (name) {

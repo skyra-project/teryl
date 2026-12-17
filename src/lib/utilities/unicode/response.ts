@@ -1,11 +1,11 @@
-import { EmbedColors } from '#lib/common/constants';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
-import { makeActionRow } from '#lib/utilities/discord-utilities';
-import { BidirectionalCategory, Category, Class, getUnicode, type Unicode } from '#lib/utilities/unicode/backend';
 import { bold, EmbedBuilder, inlineCode, italic } from '@discordjs/builders';
 import { chunk, isNullish } from '@sapphire/utilities';
 import type { TFunction, TypedT } from '@skyra/http-framework-i18n';
 import { ComponentType, type APIEmbed, type APISelectMenuOption, type APIStringSelectComponent } from 'discord-api-types/v10';
+import { EmbedColors } from '#lib/common/constants';
+import { LanguageKeys } from '#lib/i18n/LanguageKeys';
+import { makeActionRow } from '#lib/utilities/discord-utilities';
+import { BidirectionalCategory, Category, Class, getUnicode, type Unicode } from '#lib/utilities/unicode/backend';
 
 const Root = LanguageKeys.Commands.Unicode;
 

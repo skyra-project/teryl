@@ -1,6 +1,6 @@
-import type { YouTubeResultId } from '#lib/types/youtube';
 import { none, some, type Option } from '@sapphire/result';
 import { container } from '@skyra/http-framework';
+import type { YouTubeResultId } from '#lib/types/youtube';
 
 export function getLinkFromResultId(result: YouTubeResultId): Option<string> {
 	switch (result.kind) {

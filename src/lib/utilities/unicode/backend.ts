@@ -1,6 +1,6 @@
-import { PathSrc } from '#lib/common/constants';
-import { isNullish, isNullishOrEmpty } from '@sapphire/utilities';
 import { readFile } from 'node:fs/promises';
+import { isNullish, isNullishOrEmpty } from '@sapphire/utilities';
+import { PathSrc } from '#lib/common/constants';
 
 const PathUnicode = new URL('./generated/data/unicode.json', PathSrc);
 const unicode = new Map((JSON.parse(await readFile(PathUnicode, 'utf8')) as Unicode[]).map((data) => [data.id, data] as const));

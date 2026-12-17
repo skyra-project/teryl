@@ -1,6 +1,4 @@
-import { ansi8Foreground } from '#lib/common/ansi';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
-import { isNsfwChannel } from '#lib/utilities/discord-utilities';
+import { inspect } from 'node:util';
 import { inlineCode, unorderedList } from '@discordjs/builders';
 import { Collection } from '@discordjs/collection';
 import { err, ok, type Result } from '@sapphire/result';
@@ -20,7 +18,9 @@ import {
 } from '@skyra/reddit-helpers';
 import { isAbortError, type FetchError } from '@skyra/safe-fetch';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
-import { inspect } from 'node:util';
+import { ansi8Foreground } from '#lib/common/ansi';
+import { LanguageKeys } from '#lib/i18n/LanguageKeys';
+import { isNsfwChannel } from '#lib/utilities/discord-utilities';
 
 const Root = LanguageKeys.Commands.Reddit;
 

@@ -1,15 +1,3 @@
-import { Fonts } from '#lib/common/constants';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
-import { isEmptyObject } from '#lib/utilities/objects';
-import {
-	getColors,
-	getFile,
-	getIcons,
-	identifiersToKeys,
-	resolveCurrentConditionsImperial,
-	resolveCurrentConditionsMetric,
-	type ResolvedConditions
-} from '#lib/utilities/weather';
 import type { RawFile } from '@discordjs/rest';
 import { Command, RegisterCommand } from '@skyra/http-framework';
 import {
@@ -24,6 +12,18 @@ import {
 import { getWeatherData, getWeatherName, type CurrentCondition, type ValueWrapper, type Weather } from '@skyra/weather-helpers';
 import { Canvas } from 'canvas-constructor/napi-rs';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags, type LocaleString } from 'discord-api-types/v10';
+import { Fonts } from '#lib/common/constants';
+import { LanguageKeys } from '#lib/i18n/LanguageKeys';
+import { isEmptyObject } from '#lib/utilities/objects';
+import {
+	getColors,
+	getFile,
+	getIcons,
+	identifiersToKeys,
+	resolveCurrentConditionsImperial,
+	resolveCurrentConditionsMetric,
+	type ResolvedConditions
+} from '#lib/utilities/weather';
 
 const Root = LanguageKeys.Commands.Weather;
 

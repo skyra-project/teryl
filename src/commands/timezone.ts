@@ -1,11 +1,11 @@
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
-import { getTimeZone, MaximumLength, MinimumLength, searchTimeZone } from '#lib/utilities/tz';
 import { SlashCommandStringOption } from '@discordjs/builders';
 import { Result } from '@sapphire/result';
 import { isNullish } from '@sapphire/utilities';
 import { Command, RegisterCommand, RegisterSubcommand, type AutocompleteInteractionArguments } from '@skyra/http-framework';
 import { applyLocalizedBuilder, getSupportedUserLanguageName, resolveUserKey } from '@skyra/http-framework-i18n';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
+import { LanguageKeys } from '#lib/i18n/LanguageKeys';
+import { getTimeZone, MaximumLength, MinimumLength, searchTimeZone } from '#lib/utilities/tz';
 
 const Root = LanguageKeys.Commands.TimeZone;
 

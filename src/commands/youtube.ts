@@ -1,7 +1,3 @@
-import { cut } from '#lib/common/strings';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
-import type { YouTubeResult, YouTubeResultId, YouTubeResultSnippet } from '#lib/types/youtube';
-import { getLinkFromResultId, getSelectMenuValue } from '#lib/utilities/youtube';
 import { ActionRowBuilder, StringSelectMenuBuilder } from '@discordjs/builders';
 import { isNullishOrEmpty } from '@sapphire/utilities';
 import { envParseString } from '@skyra/env-utilities';
@@ -10,6 +6,10 @@ import { applyLocalizedBuilder, createSelectMenuChoiceName, resolveUserKey } fro
 import { Json, isAbortError, safeTimedFetch, type FetchError } from '@skyra/safe-fetch';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags, type APISelectMenuOption } from 'discord-api-types/v10';
 import he from 'he';
+import { cut } from '#lib/common/strings';
+import { LanguageKeys } from '#lib/i18n/LanguageKeys';
+import type { YouTubeResult, YouTubeResultId, YouTubeResultSnippet } from '#lib/types/youtube';
+import { getLinkFromResultId, getSelectMenuValue } from '#lib/utilities/youtube';
 
 const Root = LanguageKeys.Commands.YouTube;
 

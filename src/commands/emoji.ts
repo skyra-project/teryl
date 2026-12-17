@@ -1,6 +1,3 @@
-import { cut } from '#lib/common/strings';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
-import { EmojiSource, getDiscordEmojiData, getDiscordEmojiUrl, getEmojiId, getEmojiName, getEmojiUrl, type DiscordEmoji } from '#lib/utilities/emoji';
 import { ActionRowBuilder, EmbedBuilder, SelectMenuBuilder } from '@discordjs/builders';
 import { Collection } from '@discordjs/collection';
 import type { RawFile } from '@discordjs/rest';
@@ -10,6 +7,9 @@ import { Command, RegisterCommand, RegisterMessageCommand, type TransformedArgum
 import { applyLocalizedBuilder, applyNameLocalizedBuilder, createSelectMenuChoiceName, resolveKey, resolveUserKey } from '@skyra/http-framework-i18n';
 import { safeTimedFetch } from '@skyra/safe-fetch';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
+import { cut } from '#lib/common/strings';
+import { LanguageKeys } from '#lib/i18n/LanguageKeys';
+import { EmojiSource, getDiscordEmojiData, getDiscordEmojiUrl, getEmojiId, getEmojiName, getEmojiUrl, type DiscordEmoji } from '#lib/utilities/emoji';
 
 const Root = LanguageKeys.Commands.Emoji;
 

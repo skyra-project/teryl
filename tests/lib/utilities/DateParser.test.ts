@@ -1,6 +1,6 @@
-import { DateParser } from '#lib/utilities/DateParser';
 import type { LocaleString } from 'discord-api-types/v10';
 import { Duration, type DurationLikeObject } from 'luxon';
+import { DateParser } from '#lib/utilities/DateParser';
 
 const enUS: LocaleString = 'en-US';
 const enGB: LocaleString = 'en-GB';

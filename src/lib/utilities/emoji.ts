@@ -1,7 +1,7 @@
-import { PathSrc } from '#lib/common/constants';
+import { readFile } from 'node:fs/promises';
 import { isNullish } from '@sapphire/utilities';
 import { container } from '@skyra/http-framework';
-import { readFile } from 'node:fs/promises';
+import { PathSrc } from '#lib/common/constants';
 
 const PathEmoji = new URL('./generated/data/emoji.json', PathSrc);
 const emojis = new Map((JSON.parse(await readFile(PathEmoji, 'utf8')) as Emoji[]).map((data) => [data.id, data.name] as const));

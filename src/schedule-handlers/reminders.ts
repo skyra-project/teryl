@@ -1,6 +1,3 @@
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
-import type { ReminderScheduler } from '#lib/schedules/ReminderScheduler';
-import { ScheduleHandler } from '#lib/structures/ScheduleHandler';
 import { blockQuote, time, userMention } from '@discordjs/builders';
 import { Collection } from '@discordjs/collection';
 import { Time } from '@sapphire/duration';
@@ -14,6 +11,9 @@ import {
 	type RESTPostAPICurrentUserCreateDMChannelJSONBody,
 	type RESTPostAPICurrentUserCreateDMChannelResult
 } from 'discord-api-types/v10';
+import { LanguageKeys } from '#lib/i18n/LanguageKeys';
+import type { ReminderScheduler } from '#lib/schedules/ReminderScheduler';
+import { ScheduleHandler } from '#lib/structures/ScheduleHandler';
 
 export class UserScheduleHandler extends ScheduleHandler<ReminderScheduler.Data> {
 	private readonly dmCache = new Collection<bigint, string>();

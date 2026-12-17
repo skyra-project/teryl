@@ -1,14 +1,14 @@
-import { PathSrc } from '#lib/common/constants';
-import { escapeInlineCode } from '#lib/common/escape';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
-import { DictionaryNoResultsError } from '#lib/utilities/DictionaryNoResultsError';
+import { readFile } from 'node:fs/promises';
 import { Time } from '@sapphire/duration';
 import { Result, none, some } from '@sapphire/result';
 import { Command, RegisterCommand, type MessageResponseOptions } from '@skyra/http-framework';
 import { applyLocalizedBuilder, getSupportedLanguageT, type TFunction } from '@skyra/http-framework-i18n';
 import { Json, isAbortError, safeTimedFetch, type FetchError } from '@skyra/safe-fetch';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
-import { readFile } from 'node:fs/promises';
+import { PathSrc } from '#lib/common/constants';
+import { escapeInlineCode } from '#lib/common/escape';
+import { LanguageKeys } from '#lib/i18n/LanguageKeys';
+import { DictionaryNoResultsError } from '#lib/utilities/DictionaryNoResultsError';
 
 const Root = LanguageKeys.Commands.Dictionary;
 

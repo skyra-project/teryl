@@ -1,4 +1,3 @@
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
 import { Collection } from '@discordjs/collection';
 import type { ReminderSubscription } from '@prisma/client';
 import { AsyncQueue } from '@sapphire/async-queue';
@@ -6,6 +5,7 @@ import { isNullish } from '@sapphire/utilities';
 import { InteractionHandler, type Interactions } from '@skyra/http-framework';
 import { resolveKey, resolveUserKey } from '@skyra/http-framework-i18n';
 import { MessageFlags, Routes, type APIActionRowComponent, type APIButtonComponentWithCustomId } from 'discord-api-types/v10';
+import { LanguageKeys } from '#lib/i18n/LanguageKeys';
 
 export class UserHandler extends InteractionHandler {
 	private readonly queues = new Collection<bigint, AsyncQueue>();

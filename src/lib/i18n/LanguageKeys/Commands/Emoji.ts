@@ -1,5 +1,5 @@
-import type { DiscordEmoji } from '#lib/utilities/emoji';
 import { FT, T } from '@skyra/http-framework-i18n';
+import type { DiscordEmoji } from '#lib/utilities/emoji';
 
 // Root
 export const RootName = T('commands/emoji:name');

@@ -1,11 +1,11 @@
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
-import { getTag } from '#lib/utilities/tags';
 import { inlineCode } from '@discordjs/builders';
 import { Result } from '@sapphire/result';
 import { isNullish } from '@sapphire/utilities';
 import { InteractionHandler } from '@skyra/http-framework';
 import { resolveUserKey } from '@skyra/http-framework-i18n';
 import { MessageFlags } from 'discord-api-types/v10';
+import { LanguageKeys } from '#lib/i18n/LanguageKeys';
+import { getTag } from '#lib/utilities/tags';
 
 export class UserHandler extends InteractionHandler {
 	public async run(interaction: Interaction, parameters: Parameters) {

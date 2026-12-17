@@ -1,5 +1,3 @@
-import { BrandingColors } from '#lib/common/constants';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
 import { EmbedBuilder, hyperlink, inlineCode } from '@discordjs/builders';
 import { Time } from '@sapphire/duration';
 import { Result, err, ok } from '@sapphire/result';
@@ -8,6 +6,8 @@ import { Command, RegisterCommand, type AutocompleteInteractionArguments } from 
 import { applyLocalizedBuilder, resolveKey, resolveUserKey, type TypedT } from '@skyra/http-framework-i18n';
 import { Json, isAbortError, safeTimedFetch } from '@skyra/safe-fetch';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
+import { BrandingColors } from '#lib/common/constants';
+import { LanguageKeys } from '#lib/i18n/LanguageKeys';
 
 const Root = LanguageKeys.Commands.Wikipedia;
 
