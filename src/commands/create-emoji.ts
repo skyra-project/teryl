@@ -270,7 +270,10 @@ export class UserCommand extends Command {
 		return err(Root.ContentTypeUnsupported);
 	}
 
-	private async maybeCompressImage(original: Buffer, contentType: ContentType) {
+	private async maybeCompressImage(
+		original: Buffer,
+		contentType: ContentType
+	): Promise<Result<{ image: Buffer; contentType: ContentType }, typeof Root.ContentLengthTooBig>> {
 		if (original.byteLength <= UserCommand.MaximumUploadSize) return ok({ image: original, contentType });
 		if (contentType === 'image/gif') return err(Root.ContentLengthTooBig);
 
