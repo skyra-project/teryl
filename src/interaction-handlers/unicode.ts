@@ -1,5 +1,5 @@
 import { InteractionHandler, type Interactions } from '@skyra/http-framework';
-import { getSupportedLanguageT } from '@skyra/http-framework-i18n';
+import { resolveT } from '@skyra/http-framework-i18n';
 import type { APIActionRowComponent, APIStringSelectComponent } from 'discord-api-types/v10';
 import { getUnicodeInformationEmbeds } from '#lib/unicode';
 import { displaySelectMenuIndex, makeActionRow } from '#lib/utilities/discord-utilities';
@@ -13,7 +13,7 @@ export class UserHandler extends InteractionHandler {
 		const { content } = interaction.message;
 		const row = interaction.message.components![0] as APIActionRowComponent<APIStringSelectComponent>;
 
-		const t = getSupportedLanguageT(interaction);
+		const t = resolveT(interaction);
 		const component = displaySelectMenuIndex(row.components[0], pageIndex);
 		const embeds = getUnicodeInformationEmbeds(t, characters);
 		return interaction.update({ content, embeds, components: [makeActionRow([component])] });

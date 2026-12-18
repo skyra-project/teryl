@@ -3,17 +3,15 @@ import { Command, RegisterCommand } from '@skyra/http-framework';
 import {
 	applyLocalizedBuilder,
 	createSelectMenuChoiceName,
-	getSupportedLanguageT,
-	getSupportedUserLanguageT,
-	resolveUserKey,
-	type TFunction,
-	type TypedT
+	resolveT,
+	resolveUserT,
+	type LocaleKey,
+	type LocaleTFunction
 } from '@skyra/http-framework-i18n';
 import { getWeatherData, getWeatherName, type CurrentCondition, type ValueWrapper, type Weather } from '@skyra/weather-helpers';
 import { Canvas } from 'canvas-constructor/napi-rs';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags, type LocaleString } from 'discord-api-types/v10';
 import { Fonts } from '#lib/common/constants';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
 import { isEmptyObject } from '#lib/utilities/objects';
 import {
 	getColors,
@@ -25,25 +23,25 @@ import {
 	type ResolvedConditions
 } from '#lib/utilities/weather';
 
-const Root = LanguageKeys.Commands.Weather;
-
 @RegisterCommand((builder) =>
-	applyLocalizedBuilder(builder, Root.RootName, Root.RootDescription)
+	applyLocalizedBuilder(builder, 'commands/weather:name', 'commands/weather:description')
 		.setIntegrationTypes(ApplicationIntegrationType.GuildInstall, ApplicationIntegrationType.UserInstall)
 		.setContexts(InteractionContextType.Guild, InteractionContextType.BotDM, InteractionContextType.PrivateChannel)
-		.addStringOption((builder) => applyLocalizedBuilder(builder, Root.OptionsPlace).setMinLength(3).setMaxLength(85).setRequired(true))
 		.addStringOption((builder) =>
-			applyLocalizedBuilder(builder, Root.OptionsSystem).setChoices(
-				createSelectMenuChoiceName(Root.OptionsSystemMetric, { value: 'metric' }),
-				createSelectMenuChoiceName(Root.OptionsSystemSI, { value: 'si' }),
-				createSelectMenuChoiceName(Root.OptionsSystemImperial, { value: 'imperial' }),
-				createSelectMenuChoiceName(Root.OptionsSystemAuto, { value: 'auto' })
+			applyLocalizedBuilder(builder, 'commands/weather:optionsPlace').setMinLength(3).setMaxLength(85).setRequired(true)
+		)
+		.addStringOption((builder) =>
+			applyLocalizedBuilder(builder, 'commands/weather:optionsSystem').setChoices(
+				createSelectMenuChoiceName('commands/weather:optionsSystemMetric', { value: 'metric' }),
+				createSelectMenuChoiceName('commands/weather:optionsSystemSI', { value: 'si' }),
+				createSelectMenuChoiceName('commands/weather:optionsSystemImperial', { value: 'imperial' }),
+				createSelectMenuChoiceName('commands/weather:optionsSystemAuto', { value: 'auto' })
 			)
 		)
 )
 export class UserCommand extends Command {
 	public override async chatInputRun(interaction: Command.ChatInputInteraction, args: Options) {
-		const t = getSupportedLanguageT(interaction);
+		const t = resolveT(interaction);
 		const base = t.lng.length === 2 ? t.lng : t.lng.slice(0, 2);
 
 		const result = await getWeatherData(args.place, base);
@@ -53,9 +51,9 @@ export class UserCommand extends Command {
 		});
 	}
 
-	private async handleOk(interaction: Command.ChatInputInteraction, t: TFunction, base: string, args: Options, data: Weather) {
+	private async handleOk(interaction: Command.ChatInputInteraction, t: LocaleTFunction, base: string, args: Options, data: Weather) {
 		const [nearestArea] = data.nearest_area;
-		if (isEmptyObject(nearestArea)) return this.handleErr(interaction, Root.UnknownLocation);
+		if (isEmptyObject(nearestArea)) return this.handleErr(interaction, 'commands/weather:unknownLocation');
 
 		// Region can be an empty string, e.g. `Taumatawhakatangihangakoauauotamateaturipukakapikimaungahoronukupokaiwhenuakitanatahu`:
 		const place = `${nearestArea.region[0].value || nearestArea.areaName[0].value}, ${nearestArea.country[0].value}`;
@@ -64,19 +62,19 @@ export class UserCommand extends Command {
 
 		// Take for example when the user's locale is 'en-GB' and the guild's language is 'en-US'. The default displayed
 		// at them will be "Auto (Metric)" (en-GB), but without this, the default would be "Auto (Imperial)" (en-US).
-		const useImperial = UserCommand.shouldUseImperial(getSupportedUserLanguageT(interaction), args.system ?? 'auto');
+		const useImperial = UserCommand.shouldUseImperial(resolveUserT(interaction), args.system ?? 'auto');
 
 		const resolved = useImperial
 			? resolveCurrentConditionsImperial(current, t)
 			: resolveCurrentConditionsMetric(current, t, { si: args.system === 'si' });
 
-		const response = await interaction.defer();
+		const response = await interaction.defer().unwrap();
 		const file = await UserCommand.draw(weatherDescription, place, current, resolved);
 		return response.update({ files: [file] });
 	}
 
-	private handleErr(interaction: Command.ChatInputInteraction, key: TypedT) {
-		const content = resolveUserKey(interaction, key);
+	private handleErr(interaction: Command.ChatInputInteraction, key: LocaleKey) {
+		const content = resolveUserT(interaction)(key);
 		return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 	}
 
@@ -84,7 +82,7 @@ export class UserCommand extends Command {
 	private static readonly ImperialLocales: readonly LocaleString[] = ['en-US'];
 	private static Coordinates: Coordinates;
 
-	private static shouldUseImperial(t: TFunction, system: 'metric' | 'si' | 'imperial' | 'auto') {
+	private static shouldUseImperial(t: LocaleTFunction, system: 'metric' | 'si' | 'imperial' | 'auto') {
 		switch (system) {
 			case 'metric':
 			case 'si':

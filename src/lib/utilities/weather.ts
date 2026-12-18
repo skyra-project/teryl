@@ -1,11 +1,9 @@
 import { join } from 'node:path';
 import { URL, fileURLToPath } from 'node:url';
-import type { TypedT } from '@skyra/http-framework-i18n';
+import type { LocaleKey, LocaleTFunction } from '@skyra/http-framework-i18n';
 import { Identifiers, celsiusToKelvin, kilometersPerHourToMetersPerSecond, type CurrentCondition, type WeatherName } from '@skyra/weather-helpers';
 import { Image, loadImage } from 'canvas-constructor/napi-rs';
-import type { TFunction } from 'i18next';
 import { PathAssets } from '#lib/common/constants';
-import { LanguageKeys } from '#lib/i18n/LanguageKeys';
 
 export function getColors(name: WeatherName): WeatherTheme {
 	switch (name) {
@@ -64,54 +62,58 @@ export async function getIcons(theme: Theme): Promise<Icons> {
 	return icons;
 }
 
-export function resolveCurrentConditionsImperial(conditions: CurrentCondition, t: TFunction): ResolvedConditions {
+export function resolveCurrentConditionsImperial(conditions: CurrentCondition, t: LocaleTFunction): ResolvedConditions {
 	return {
-		precipitation: t(LanguageKeys.Commands.Weather.Inches, { value: Number(conditions.precipInches) }),
-		pressure: t(LanguageKeys.Commands.Weather.Inches, { value: Number(conditions.pressureInches) }),
-		temperature: t(LanguageKeys.Commands.Weather.TemperatureFahrenheit, {
+		precipitation: t('commands/weather:inches', { value: Number(conditions.precipInches) }),
+		pressure: t('commands/weather:inches', { value: Number(conditions.pressureInches) }),
+		temperature: t('commands/weather:temperatureFahrenheit', {
 			value: Number(conditions.temp_F),
 			feelsLike: Number(conditions.FeelsLikeF)
 		}),
-		visibility: t(LanguageKeys.Commands.Weather.Miles, { value: Number(conditions.visibilityMiles) }),
-		windSpeed: t(LanguageKeys.Commands.Weather.MilesPerHour, { value: Number(conditions.windspeedMiles) })
+		visibility: t('commands/weather:miles', { value: Number(conditions.visibilityMiles) }),
+		windSpeed: t('commands/weather:milesPerHour', { value: Number(conditions.windspeedMiles) })
 	};
 }
 
-export function resolveCurrentConditionsMetric(conditions: CurrentCondition, t: TFunction, options: ConditionsOptions = {}): ResolvedConditions {
+export function resolveCurrentConditionsMetric(
+	conditions: CurrentCondition,
+	t: LocaleTFunction,
+	options: ConditionsOptions = {}
+): ResolvedConditions {
 	const si = options.si ?? false;
 	const temperature = Number(conditions.temp_C);
 	const windSpeed = Number(conditions.windspeedKmph);
 	return {
-		precipitation: t(LanguageKeys.Commands.Weather.Millimeters, { value: Number(conditions.precipMM) }),
-		pressure: t(LanguageKeys.Commands.Weather.Pascal, { value: Number(conditions.pressure) }),
+		precipitation: t('commands/weather:millimeters', { value: Number(conditions.precipMM) }),
+		pressure: t('commands/weather:pascal', { value: Number(conditions.pressure) }),
 		temperature: si
-			? t(LanguageKeys.Commands.Weather.TemperatureKelvin, { value: celsiusToKelvin(temperature) })
-			: t(LanguageKeys.Commands.Weather.TemperatureCelsius, { value: temperature, feelsLike: Number(conditions.FeelsLikeC) }),
-		visibility: t(LanguageKeys.Commands.Weather.Kilometers, { value: Number(conditions.visibility) }),
+			? t('commands/weather:temperatureKelvin', { value: celsiusToKelvin(temperature) })
+			: t('commands/weather:temperatureCelsius', { value: temperature, feelsLike: Number(conditions.FeelsLikeC) }),
+		visibility: t('commands/weather:kilometers', { value: Number(conditions.visibility) }),
 		windSpeed: si
-			? t(LanguageKeys.Commands.Weather.MetersPerSecond, { value: kilometersPerHourToMetersPerSecond(windSpeed) })
-			: t(LanguageKeys.Commands.Weather.KilometersPerHour, { value: windSpeed })
+			? t('commands/weather:metersPerSecond', { value: kilometersPerHourToMetersPerSecond(windSpeed) })
+			: t('commands/weather:kilometersPerHour', { value: windSpeed })
 	};
 }
 
-export function identifiersToKeys(identifier: Identifiers): TypedT {
+export function identifiersToKeys(identifier: Identifiers): LocaleKey {
 	switch (identifier) {
 		case Identifiers.InvalidJsonBody:
-			return LanguageKeys.Commands.Weather.InvalidJsonBody;
+			return 'commands/weather:invalidJsonBody';
 		case Identifiers.UnknownLocation:
-			return LanguageKeys.Commands.Weather.UnknownLocation;
+			return 'commands/weather:unknownLocation';
 		case Identifiers.UnknownError:
-			return LanguageKeys.Commands.Weather.UnknownError;
+			return 'commands/weather:unknownError';
 		case Identifiers.AbortError:
-			return LanguageKeys.Commands.Weather.AbortError;
+			return 'commands/weather:abortError';
 		case Identifiers.BlockedLocation:
-			return LanguageKeys.Commands.Weather.BlockedLocation;
+			return 'commands/weather:blockedLocation';
 		case Identifiers.RateLimited:
-			return LanguageKeys.Commands.Weather.RateLimited;
+			return 'commands/weather:rateLimited';
 		case Identifiers.RemoteServerError:
-			return LanguageKeys.Commands.Weather.RemoteServerError;
+			return 'commands/weather:remoteServerError';
 		case Identifiers.ServiceUnavailable:
-			return LanguageKeys.Commands.Weather.ServiceUnavailable;
+			return 'commands/weather:serviceUnavailable';
 	}
 }
 
