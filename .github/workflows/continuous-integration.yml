@@ -61,6 +61,8 @@ jobs:
           cache: yarn
       - name: Install Dependencies
         run: yarn --immutable
+      - name: Typecheck
+        run: yarn typecheck
       - name: Build code
         run: yarn build
 

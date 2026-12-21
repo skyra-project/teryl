@@ -1,4 +1,4 @@
-import type { IntegerString } from '@skyra/env-utilities';
+import type {} from '@sapphire/pieces';
 
 declare module '@skyra/env-utilities' {
 	interface Env {
@@ -25,5 +25,11 @@ declare module '@skyra/env-utilities' {
 		CRYPTOCOMPARE_TOKEN: string;
 
 		GOOGLE_API_TOKEN: string;
+	}
+}
+
+declare module 'i18next' {
+	interface CustomTypeOptions {
+		defaultVariables: { MaximumReminderSubscriptions: number };
 	}
 }
